@@ -2,6 +2,7 @@
 
 {% block title %}Iniciar sesión · Gestor de Finanzas{% endblock %}
 {% block body_class %}auth-body{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/modal-video.css">{% endblock %}
 
 {% block content %}
 <div class="auth-wrap">
@@ -26,6 +27,7 @@
         <label class="label" for="login-password">Contraseña</label>
         <input type="password" id="login-password" autocomplete="current-password" placeholder="••••••••" required>
       </div>
+      <a href="#" id="olvide-password" class="auth-link">Olvidé mi contraseña</a>
       <button type="submit" class="btn btn-primary btn-block">Entrar</button>
     </form>
 
@@ -49,12 +51,23 @@
     <p id="auth-ok" class="auth-msg ok hidden"></p>
   </div>
 
-  <p class="center muted small" style="margin-top:16px">
-    El token JWT se guarda en <code>localStorage</code> del navegador.
-  </p>
+</div>
+
+{# Modal con video de ayuda: el iframe se crea al abrir (features/video-ayuda.js) #}
+<div class="mv-fondo hidden" id="mv-fondo">
+  <div class="mv-cuadro" role="dialog" aria-modal="true" aria-label="Video de ayuda">
+    <button type="button" class="mv-cerrar" id="mv-cerrar" aria-label="Cerrar"><i data-lucide="x"></i></button>
+    <div class="mv-video" id="mv-video"></div>
+  </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
+<script src="/static/vendor/lucide.min.js"></script>
 <script type="module" src="/static/js/pages/login.js"></script>
+<script type="module">
+  import { bind } from "/static/js/features/video-ayuda.js";
+  window.lucide && window.lucide.createIcons();
+  bind();
+</script>
 {% endblock %}

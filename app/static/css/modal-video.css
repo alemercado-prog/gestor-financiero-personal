@@ -1,0 +1,33 @@
+/* ==========================================================================
+   modal-video.css — Enlace "Olvidé mi contraseña" y modal con video (login)
+   Solo usa las variables de base.css; no redefine nada de las tres capas.
+   ========================================================================== */
+
+.auth-link {
+  justify-self: start;
+  font-size: var(--text-sm);
+  margin-top: calc(var(--sp-1) * -1);
+}
+.auth-link:hover { text-decoration: underline; }
+
+.mv-fondo {
+  position: fixed; inset: 0; z-index: 70;
+  display: grid; place-items: center; padding: var(--sp-4);
+  background: color-mix(in oklch, var(--sidebar-bg) 65%, transparent);
+}
+.mv-cuadro {
+  position: relative; width: min(760px, 100%);
+  background: var(--surface); border-radius: var(--radius);
+  box-shadow: var(--shadow-lg); padding: var(--sp-3);
+}
+.mv-cerrar {
+  position: absolute; top: calc(var(--sp-2) * -1); right: calc(var(--sp-2) * -1);
+  width: 36px; height: 36px; padding: 0; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer;
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); box-shadow: var(--shadow);
+}
+.mv-cerrar:hover { background: var(--surface-2); }
+.mv-cerrar:focus-visible, .auth-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.mv-video { aspect-ratio: 16 / 9; border-radius: var(--radius-sm); overflow: hidden; background: var(--sidebar-bg); }
+.mv-video iframe { width: 100%; height: 100%; border: 0; display: block; }
