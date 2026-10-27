@@ -1,0 +1,25 @@
+# Dependencias directas del proyecto (versiones del .venv de desarrollo, Python 3.12+).
+# Instalar con: pip install -r requirements.txt
+
+# Servidor y framework
+fastapi==0.162.0
+uvicorn==0.54.0
+Jinja2==3.1.6
+
+# Validación y configuración
+pydantic==2.14.1
+pydantic-settings==2.16.1
+email-validator==2.3.0
+
+# Base de datos (MariaDB) y migraciones
+SQLAlchemy==2.1.6
+aiomysql==0.3.2
+PyMySQL==1.2.3
+alembic==1.20.1
+
+# Seguridad
+PyJWT==2.15.1
+bcrypt==5.0.0
+
+# Tareas programadas
+APScheduler==3.11.3
