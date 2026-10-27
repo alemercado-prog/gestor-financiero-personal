@@ -14,6 +14,7 @@ from app.models import Usuario
 from app.models.enums import TipoCategoria
 from app.schemas.reporte import (
     ReporteCategorias,
+    ReporteMensual,
     ReporteSaldos,
     ReporteTarjetas,
     ResumenReporte,
@@ -44,6 +45,26 @@ async def reporte_resumen(
     fecha_hasta: HastaDep = None,
 ) -> ResumenReporte:
     return await reporte_service.resumen(
+        session, current_user.id_usuario, fecha_desde, fecha_hasta
+    )
+
+
+@router.get(
+    "/mensual",
+    response_model=ReporteMensual,
+    summary="Ingresos vs gastos por mes",
+    description=(
+        "Serie mensual de ingresos, gastos y balance agrupada por moneda. "
+        "Excluye transferencias y transacciones canceladas."
+    ),
+)
+async def reporte_mensual(
+    session: SessionDep,
+    current_user: CurrentUserDep,
+    fecha_desde: DesdeDep = None,
+    fecha_hasta: HastaDep = None,
+) -> ReporteMensual:
+    return await reporte_service.mensual(
         session, current_user.id_usuario, fecha_desde, fecha_hasta
     )
 

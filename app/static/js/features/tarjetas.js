@@ -25,7 +25,7 @@ export async function cargar() {
     <div class="kpi">
       <div class="k">${escaparHtml(t.nombre)} · ${escaparHtml(t.simbolo)}</div>
       <div class="v ${numero(t.deuda) > 0 ? "neg" : "pos"}">${formatearMonto(t.deuda, t.simbolo)}
-        <span class="small muted" style="font-weight:400">deuda</span></div>
+        <span class="small muted v-aux">deuda</span></div>
       <div class="small muted" style="margin:8px 0">
         Límite: <strong>${formatearMonto(t.limite_credito, t.simbolo)}</strong><br>
         Disponible: <strong>${formatearMonto(t.disponible, t.simbolo)}</strong><br>

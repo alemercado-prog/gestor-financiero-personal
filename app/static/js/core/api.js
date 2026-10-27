@@ -3,6 +3,16 @@
 const API_BASE = "/api/v1";
 const TOKEN_KEY = "gestor_finanzas_token";
 const USER_KEY = "gestor_finanzas_usuario";
+const TIMEOUT_MS = 20000;
+
+const MENSAJES_ESTADO = {
+  403: "No tienes permiso para hacer esto.",
+  404: "No se encontró lo que buscas.",
+  429: "Demasiados intentos. Espera un momento y prueba de nuevo.",
+  500: "Error del servidor. Prueba de nuevo en unos segundos.",
+  502: "El servidor no responde. Prueba de nuevo en unos segundos.",
+  503: "El servidor no está disponible. Prueba de nuevo en unos segundos.",
+};
 
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY);
@@ -50,8 +60,25 @@ export async function apiFetch(path, { method = "GET", body = null, auth = true 
     if (token) options.headers["Authorization"] = "Bearer " + token;
   }
 
-  const res = await fetch(API_BASE + path, options);
-  const texto = await res.text();
+  const control = new AbortController();
+  options.signal = control.signal;
+  const temporizador = setTimeout(() => control.abort(), TIMEOUT_MS);
+
+  let res;
+  let texto;
+  try {
+    res = await fetch(API_BASE + path, options);
+    texto = await res.text();
+  } catch (err) {
+    const cortado = err && err.name === "AbortError";
+    const e = new Error(cortado
+      ? "El servidor tardó demasiado en responder. Prueba de nuevo."
+      : "Sin conexión con el servidor. Revisa tu conexión y prueba de nuevo.");
+    e.red = true;
+    throw e;
+  } finally {
+    clearTimeout(temporizador);
+  }
   let data = null;
   if (texto) {
     try { data = JSON.parse(texto); } catch (_) { data = texto; }
@@ -67,7 +94,9 @@ export async function apiFetch(path, { method = "GET", body = null, auth = true 
   }
 
   if (!res.ok) {
-    const err = new Error(data && data.detail ? formatearDetalle(data.detail) : `Error ${res.status}`);
+    const err = new Error(data && data.detail
+      ? formatearDetalle(data.detail)
+      : MENSAJES_ESTADO[res.status] || `Error ${res.status}`);
     err.status = res.status;
     throw err;
   }

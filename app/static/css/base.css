@@ -5,32 +5,44 @@
 
 :root {
   /* Colores */
-  --bg: #f5f6fb;
-  --surface: #ffffff;
-  --surface-2: #f1f3f9;
-  --border: #e4e7ee;
-  --text: #1b2333;
-  --muted: #6b7385;
-  --primary: #4f46e5;
-  --primary-700: #4338ca;
-  --primary-soft: #eef0ff;
-  --success: #059669;
-  --success-soft: #d9f5ea;
-  --warning: #b45309;
-  --warning-soft: #fdeed3;
-  --danger: #dc2626;
-  --danger-soft: #fde3e3;
-  --info: #2563eb;
-  --info-soft: #dceafd;
-  --sidebar-bg: #111827;
-  --sidebar-text: #cbd5e1;
+  --bg: oklch(97.5% 0.008 277);
+  --surface: oklch(99.4% 0.003 277);
+  --surface-2: oklch(95.5% 0.011 277);
+  --border: oklch(91% 0.013 277);
+  --text: oklch(24% 0.03 272);
+  --muted: oklch(50% 0.028 272);
+  --primary: oklch(51% 0.24 277);
+  --primary-700: oklch(45% 0.21 277);
+  --primary-soft: oklch(95.5% 0.03 277);
+  --success: oklch(52% 0.13 160);
+  --success-soft: oklch(94% 0.05 162);
+  --warning: oklch(50% 0.13 60);
+  --warning-soft: oklch(95% 0.05 80);
+  --danger: oklch(53% 0.21 27);
+  --danger-soft: oklch(94% 0.04 22);
+  --info: oklch(52% 0.2 262);
+  --info-soft: oklch(94% 0.04 255);
+  --sidebar-bg: oklch(22% 0.035 275);
+  --on-accent: oklch(99% 0.004 277);
+  --sidebar-line: oklch(99% 0.004 277 / .12);
+  --sidebar-text: oklch(84% 0.02 275);
 
   /* Formas y sombras */
   --radius: 14px;
   --radius-sm: 9px;
-  --shadow: 0 1px 2px rgba(20, 25, 40, .04), 0 8px 24px rgba(20, 25, 40, .06);
-  --shadow-lg: 0 12px 40px rgba(20, 25, 40, .16);
-  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --shadow: 0 1px 2px oklch(25% 0.04 272 / .05), 0 8px 24px oklch(25% 0.04 272 / .07);
+  --ease: cubic-bezier(.25, 1, .5, 1); /* ease-out-quart */
+  --shadow-lg: 0 12px 40px oklch(25% 0.04 272 / .18);
+  --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+  /* Escala tipográfica (fija, en rem; pasos de ~1.15 a 1.25) */
+  --text-xs: .75rem;     /* 12px: badges, encabezados de tabla, teclas */
+  --text-sm: .875rem;    /* 14px: texto secundario, etiquetas, tablas, botones */
+  --text-base: 1rem;     /* 16px: cuerpo, campos */
+  --text-md: 1.125rem;   /* 18px: títulos de sección */
+  --text-lg: 1.375rem;   /* 22px: título de vista, cifras destacadas */
+  --text-xl: 1.75rem;    /* 28px: título de modales de bienvenida */
+  /* Pesos: 400 cuerpo · 500 etiquetas · 600 títulos, botones y cifras */
 
   /* Espaciado */
   --sp-1: 6px;
@@ -38,6 +50,7 @@
   --sp-3: 14px;
   --sp-4: 20px;
   --sp-5: 28px;
+  --sp-6: 44px;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -47,17 +60,21 @@ body {
   font-family: var(--font);
   color: var(--text);
   background: var(--bg);
-  font-size: 15px;
+  font-size: var(--text-base);
   line-height: 1.5;
+  font-kerning: normal;
   -webkit-font-smoothing: antialiased;
 }
+
+h1, h2, h3 { line-height: 1.25; font-weight: 600; text-wrap: balance; }
+p { max-width: 70ch; text-wrap: pretty; }
 
 a { color: var(--primary); text-decoration: none; }
 
 /* ------------------------------ Utilidades ------------------------------- */
 .hidden { display: none !important; }
 .muted { color: var(--muted); }
-.small { font-size: .82rem; }
+.small { font-size: var(--text-sm); }
 .mono { font-variant-numeric: tabular-nums; }
 .right { text-align: right; }
 .center { text-align: center; }

@@ -1,69 +1,123 @@
-{# Vista principal: Registrar movimiento (una sola pantalla, sin scroll global) #}
-<section class="view view-completa active" id="view-movimientos">
-  <!-- Columna izquierda: formulario (scroll interno si la pantalla es baja) -->
-  <div class="columna-scroll">
+{# Vista: Registrar movimiento (formulario lateral fijo + histórico con filtros) #}
+<section class="view mov" id="view-movimientos">
+
+  <aside class="mov-lateral" aria-label="Registrar movimiento">
     <div class="card">
       <div class="card-header"><h2>Registrar movimiento</h2></div>
       <div class="card-body">
-        <form id="form-movimiento" class="stack" style="gap:14px">
-          <div class="form-grid">
-            <div class="form-field"><label class="label" for="mov-tipo">Tipo de movimiento</label><select id="mov-tipo" required></select></div>
-            <div class="form-field"><label class="label" for="mov-categoria">Categoría</label><select id="mov-categoria" required></select></div>
-            <div class="form-field"><label class="label" for="mov-monto">Monto total</label><input id="mov-monto" type="text" inputmode="decimal" class="input-dinero" placeholder="0" autocomplete="off" required></div>
-            <div class="form-field"><label class="label" for="mov-fecha">Fecha</label><input id="mov-fecha" type="datetime-local"></div>
-            <div class="form-field"><label class="label" for="mov-vencimiento">Vencimiento</label><input id="mov-vencimiento" type="date"></div>
-            <div class="form-field full"><label class="label" for="mov-descripcion">Descripción</label><input id="mov-descripcion" maxlength="255" placeholder="Opcional"></div>
+        <div class="mov-aviso hidden" id="mov-aviso" role="status"></div>
+
+        <form id="form-movimiento" class="mov-form" novalidate autocomplete="off">
+          <div class="form-field">
+            <span class="label" id="mov-tipo-etiqueta">Tipo de movimiento</span>
+            <div class="seg-tipo" id="mov-tipo" role="radiogroup" aria-labelledby="mov-tipo-etiqueta"></div>
           </div>
-          <label class="inline small" for="mov-recurrente"><input type="checkbox" id="mov-recurrente" style="width:auto"> Pago recurrente (suscripción)</label>
+
+          <div class="form-field">
+            <label class="label" for="mov-categoria">Categoría</label>
+            <select id="mov-categoria" required></select>
+            <p class="campo-error" id="err-mov-categoria" role="alert"></p>
+          </div>
+
+          <div class="form-field" id="mov-simple">
+            <label class="label" for="mov-cuenta">Cuenta</label>
+            <select id="mov-cuenta" required></select>
+            <p class="campo-error" id="err-mov-cuenta" role="alert"></p>
+          </div>
+
+          <div class="form-field">
+            <label class="label" for="mov-monto">Monto total</label>
+            <div class="mov-monto-grupo">
+              <span class="mov-moneda hidden" id="mov-moneda" aria-hidden="true"></span>
+              <input id="mov-monto" type="text" inputmode="decimal" class="input-dinero" placeholder="0" autocomplete="off" required>
+            </div>
+            <p class="campo-error" id="err-mov-monto" role="alert"></p>
+          </div>
+
+          <div class="mov-par">
+            <div class="form-field">
+              <label class="label" for="mov-fecha">Fecha y hora</label>
+              <input id="mov-fecha" type="datetime-local">
+            </div>
+            <div class="form-field hidden" id="mov-vencimiento-field">
+              <label class="label" for="mov-vencimiento">Vencimiento</label>
+              <input id="mov-vencimiento" type="date">
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label class="label" for="mov-descripcion">Descripción</label>
+            <input id="mov-descripcion" maxlength="255" placeholder="Opcional">
+          </div>
+
+          <label class="mov-check" for="mov-recurrente"><input type="checkbox" id="mov-recurrente"> <span>Pago recurrente (suscripción)</span></label>
           <div class="form-field hidden" id="mov-frecuencia-field">
             <label class="label" for="mov-frecuencia">Frecuencia</label>
             <select id="mov-frecuencia"></select>
+            <p class="campo-error" id="err-mov-frecuencia" role="alert"></p>
           </div>
-          <div class="divider"></div>
-          <label class="inline small" for="mov-dividir"><input type="checkbox" id="mov-dividir" style="width:auto"> Dividir pago entre múltiples cuentas</label>
-          <div id="detalles-container" class="split-rows"></div>
-          <div class="split-sum">
-            <span id="detalles-suma" class="muted"></span>
-            <button type="button" id="btn-add-detalle" class="btn btn-sm btn-ghost hidden">+ Agregar cuenta</button>
+
+          <label class="mov-check" for="mov-dividir"><input type="checkbox" id="mov-dividir"> <span>Dividir pago entre múltiples cuentas</span></label>
+          <div class="mov-division hidden" id="mov-division">
+            <div id="detalles-container" class="split-rows"></div>
+            <p class="campo-error" id="err-detalles" role="alert"></p>
+            <div class="split-sum">
+              <span id="detalles-suma" aria-live="polite"></span>
+              <button type="button" id="btn-add-detalle" class="btn btn-sm btn-ghost"><i data-lucide="plus" aria-hidden="true"></i> Agregar cuenta</button>
+            </div>
           </div>
+
           <button type="submit" id="btn-guardar-mov" class="btn btn-primary btn-block">Registrar movimiento</button>
         </form>
       </div>
     </div>
-  </div>
+  </aside>
 
-  <!-- Columna derecha: filtros (arriba) + histórico (ocupa el resto) -->
-  <div class="columna-flex">
-    <div class="card">
+  <div class="mov-principal">
+    <div class="card mov-filtros">
       <div class="card-body">
-        <div class="filters">
+        <div class="mov-rangos" role="group" aria-label="Rango de fechas">
+          <button type="button" class="rango-chip" data-rango="hoy" aria-pressed="false">Hoy</button>
+          <button type="button" class="rango-chip" data-rango="7d" aria-pressed="true">7 días</button>
+          <button type="button" class="rango-chip" data-rango="30d" aria-pressed="false">30 días</button>
+          <button type="button" class="rango-chip" data-rango="mes" aria-pressed="false">Este mes</button>
+          <button type="button" class="rango-chip" data-rango="todo" aria-pressed="false">Todo</button>
+        </div>
+
+        <div class="mov-filtros-fila">
           <div class="form-field"><label class="label" for="filtro-desde">Desde</label><input id="filtro-desde" type="date"></div>
           <div class="form-field"><label class="label" for="filtro-hasta">Hasta</label><input id="filtro-hasta" type="date"></div>
           <div class="form-field"><label class="label" for="filtro-categoria">Categoría</label><select id="filtro-categoria"></select></div>
           <div class="form-field"><label class="label" for="filtro-cuenta">Cuenta</label><select id="filtro-cuenta"></select></div>
-          <div class="form-field"><label class="label" for="filtro-tipo">Tipo</label><select id="filtro-tipo"><option value="">Todos</option></select></div>
+          <div class="form-field"><label class="label" for="filtro-tipo">Tipo</label><select id="filtro-tipo"></select></div>
           <div class="form-field"><label class="label" for="filtro-recurrente">Recurrente</label>
             <select id="filtro-recurrente"><option value="">Todos</option><option value="true">Sí</option><option value="false">No</option></select>
           </div>
-          <div class="inline">
-            <button id="btn-filtrar" type="button" class="btn btn-primary">Filtrar</button>
-            <button id="btn-limpiar-filtros" type="button" class="btn btn-ghost">Limpiar</button>
-          </div>
+          <button id="btn-limpiar-filtros" type="button" class="btn btn-ghost mov-limpiar">Limpiar</button>
         </div>
+
+        <div class="mov-activos hidden" id="filtros-activos" aria-label="Filtros activos"></div>
       </div>
     </div>
 
-    <div class="card card-flex">
-      <div class="card-header"><h2>Histórico de transacciones</h2></div>
-      <div class="card-body card-scroll">
-        <div class="table-wrap">
-          <table class="table">
-            <thead>
-              <tr><th>Fecha</th><th>Descripción</th><th>Categoría</th><th>Tipo</th>
-              <th class="right">Monto</th><th class="right">Interés</th><th>Estado</th><th>Cuentas</th><th class="right">Acción</th></tr>
-            </thead>
-            <tbody id="tabla-transacciones"></tbody>
-          </table>
+    <div class="card mov-historico">
+      <div class="card-header">
+        <h2>Histórico de transacciones</h2>
+        <span class="small muted" id="mov-total" aria-live="polite"></span>
+      </div>
+      <div class="mov-tabla">
+        <table class="table tabla-mov" id="tabla-mov" aria-describedby="mov-total">
+          <thead>
+            <tr>
+              <th scope="col">Fecha</th><th scope="col">Descripción</th><th scope="col">Categoría</th><th scope="col">Tipo</th>
+              <th scope="col" class="right">Monto</th><th scope="col" class="right col-interes">Interés</th>
+              <th scope="col">Estado</th><th scope="col">Cuentas</th><th scope="col" class="right"><span class="visually-hidden">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody id="tabla-transacciones"></tbody>
+        </table>
+        <div class="mov-pie hidden" id="mov-pie">
+          <button type="button" class="btn btn-ghost" id="btn-mov-mas">Cargar más</button>
         </div>
       </div>
     </div>

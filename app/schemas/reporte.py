@@ -28,6 +28,25 @@ class ResumenReporte(BaseModel):
     monedas: list[MonedaResumen] = Field(default_factory=list)
 
 
+class MesItem(BaseModel):
+    """Ingresos y gastos de un mes en una moneda."""
+
+    mes: str = Field(..., description="Formato AAAA-MM", examples=["2026-10"])
+    id_moneda: int
+    simbolo: str
+    ingresos: Decimal
+    gastos: Decimal
+    balance: Decimal
+
+
+class ReporteMensual(BaseModel):
+    """Serie mensual de ingresos vs gastos agrupada por moneda."""
+
+    fecha_desde: Optional[date] = None
+    fecha_hasta: Optional[date] = None
+    meses: list[MesItem] = Field(default_factory=list)
+
+
 class CategoriaItem(BaseModel):
     """Total movido por una categoría."""
 

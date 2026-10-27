@@ -48,6 +48,7 @@ async function cambiarVista(nombre) {
   $("#view-title").textContent = TITULOS[nombre] || nombre;
   cerrarSidebar();
   const vista = VISTAS[nombre];
+  if (vista && vista.entrar) vista.entrar();
   if (vista && vista.cargar) {
     try {
       await vista.cargar();
@@ -75,6 +76,9 @@ function bindAcciones() {
 
   // Delegación de acciones generadas dinámicamente en las tablas/tarjetas.
   document.addEventListener("click", (e) => {
+    if (e.target.closest("#gr-ir-completo")) { e.preventDefault(); return cambiarVista("movimientos"); }
+    const ir = e.target.closest("[data-ir-vista]");
+    if (ir) return cambiarVista(ir.dataset.irVista);
     const abonar = e.target.closest("[data-abonar]");
     if (abonar) return abonos.abrir(Number(abonar.dataset.abonar));
     const pagar = e.target.closest("[data-pagar]");
@@ -89,6 +93,7 @@ function bindAcciones() {
 }
 
 async function init() {
+  if (window.lucide) window.lucide.createIcons();
   if (!getToken()) {
     window.location.href = "/";
     return;
@@ -113,7 +118,7 @@ async function init() {
     if (vista && vista.cargar) vista.cargar().catch((err) => mostrarToast(err.message, "error"));
   });
   bindAcciones();
-  await cambiarVista("movimientos");
+  await cambiarVista("resumen");
 }
 
 document.addEventListener("DOMContentLoaded", init);

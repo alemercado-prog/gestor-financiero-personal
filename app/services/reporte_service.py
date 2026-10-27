@@ -21,8 +21,10 @@ from app.models.enums import EstadoTransaccion, RolDetalle, TipoCategoria, TipoC
 from app.schemas.reporte import (
     CategoriaItem,
     CuentaSaldo,
+    MesItem,
     MonedaResumen,
     ReporteCategorias,
+    ReporteMensual,
     ReporteSaldos,
     ReporteTarjetas,
     ResumenReporte,
@@ -102,6 +104,69 @@ async def resumen(
             )
         )
     return ResumenReporte(fecha_desde=desde, fecha_hasta=hasta, monedas=monedas)
+
+
+# --------------------------------------------------------------------------- #
+# Ingresos vs gastos por mes
+# --------------------------------------------------------------------------- #
+async def mensual(
+    session: AsyncSession,
+    id_usuario: int,
+    desde: date | None = None,
+    hasta: date | None = None,
+) -> ReporteMensual:
+    """Serie mensual de ingresos y gastos por moneda.
+
+    Mismo criterio que ``resumen``: dinero realmente movido, sin transferencias
+    ni transacciones canceladas.
+    """
+    fecha_ef = func.coalesce(Transaccion.fecha_movimiento, Transaccion.fecha_creacion)
+    mes = func.date_format(fecha_ef, "%Y-%m")
+    ingresos = func.coalesce(
+        func.sum(
+            case((TipoMovimiento.factor_multiplicador == 1, DetalleTransaccion.monto_parcial), else_=0)
+        ),
+        0,
+    )
+    gastos = func.coalesce(
+        func.sum(
+            case((TipoMovimiento.factor_multiplicador == -1, DetalleTransaccion.monto_parcial), else_=0)
+        ),
+        0,
+    )
+
+    stmt = (
+        select(mes.label("mes"), Moneda.id_moneda, Moneda.simbolo, ingresos, gastos)
+        .select_from(DetalleTransaccion)
+        .join(Transaccion, Transaccion.id_transaccion == DetalleTransaccion.id_transaccion)
+        .join(TipoMovimiento, TipoMovimiento.id_tipo_movimiento == Transaccion.id_tipo_movimiento)
+        .join(Cuenta, Cuenta.id_cuenta == DetalleTransaccion.id_cuenta)
+        .join(Moneda, Moneda.id_moneda == Cuenta.id_moneda)
+        .where(
+            Transaccion.id_usuario == id_usuario,
+            Transaccion.estado != EstadoTransaccion.cancelado,
+            TipoMovimiento.factor_multiplicador != 0,
+        )
+        .group_by(mes, Moneda.id_moneda, Moneda.simbolo)
+        .order_by(mes, Moneda.id_moneda)
+    )
+    stmt = _rango(stmt, fecha_ef, desde, hasta)
+
+    meses: list[MesItem] = []
+    for etiqueta, id_moneda, simbolo, ing, gas in (await session.execute(stmt)).all():
+        ingreso = Decimal(ing or 0)
+        gasto = Decimal(gas or 0)
+        meses.append(
+            MesItem(
+                mes=etiqueta,
+                id_moneda=id_moneda,
+                simbolo=simbolo,
+                ingresos=ingreso,
+                gastos=gasto,
+                balance=ingreso - gasto,
+            )
+        )
+    return ReporteMensual(fecha_desde=desde, fecha_hasta=hasta, meses=meses)
 
 
 # --------------------------------------------------------------------------- #
