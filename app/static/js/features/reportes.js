@@ -1,12 +1,20 @@
-/* Feature: Reportes. */
+/* Feature: Reportes (gráficos de categorías, mensual, saldos y tarjetas). */
 
 import { apiFetch } from "../core/api.js";
 import { $ } from "../core/ui.js";
 import { escaparHtml, formatearMonto, numero } from "../core/format.js";
-import { kpi, barra } from "../core/components.js";
-import { ETIQUETA_TIPO_CUENTA } from "../core/constants.js";
+import { icono, barrasH, dona, barrasMensual, barraTarjeta } from "../core/charts.js";
 
-export function poblar() {}
+const MAX_SECTORES = 6;
+
+export function poblar() {
+  const titulos = {
+    "#rep-t-mensual": ["chart-bar", "Ingresos vs gastos por mes"],
+    "#rep-t-saldos": ["building-library", "Saldo por cuenta y moneda"],
+    "#rep-t-tarjetas": ["credit-card", "Deuda de tarjetas"],
+  };
+  for (const [sel, [ico, texto]] of Object.entries(titulos)) $(sel).innerHTML = `${icono(ico)}${texto}`;
+}
 
 function rango() {
   const p = new URLSearchParams();
@@ -15,58 +23,72 @@ function rango() {
   return p;
 }
 
+const vacio = (texto) => `<div class="empty">${texto}</div>`;
+
+function pintarMensual(meses) {
+  if (!meses.length) return vacio("Sin movimientos en el período.");
+  const porMoneda = new Map();
+  for (const m of meses) {
+    if (!porMoneda.has(m.id_moneda)) porMoneda.set(m.id_moneda, { simbolo: m.simbolo, meses: [] });
+    porMoneda.get(m.id_moneda).meses.push(m);
+  }
+  return [...porMoneda.values()]
+    .map((g) => `<div class="rp-sub">${escaparHtml(g.simbolo)}</div>${barrasMensual(g.meses, g.simbolo)}`)
+    .join("");
+}
+
+function pintarCategorias(porCat) {
+  const esGasto = porCat.tipo === "gasto";
+  $("#rep-t-categorias").innerHTML = `${icono("chart-pie")}${esGasto ? "Gastos" : "Ingresos"} por categoría`;
+  if (!porCat.categorias.length) return vacio("Sin datos de categorías.");
+  const orden = [...porCat.categorias].sort((a, b) => numero(b.total) - numero(a.total));
+  const top = orden.slice(0, MAX_SECTORES);
+  const resto = orden.slice(MAX_SECTORES).reduce((a, c) => a + numero(c.total), 0);
+  const items = top.map((c) => ({
+    nombre: c.nombre,
+    valor: numero(c.total),
+    etiqueta: `${formatearMonto(c.total)} · ${c.porcentaje.toFixed(1)}%`,
+  }));
+  if (resto > 0) {
+    const pct = numero(porCat.total) > 0 ? (resto / numero(porCat.total)) * 100 : 0;
+    items.push({ nombre: "Otras", valor: resto, etiqueta: `${formatearMonto(resto)} · ${pct.toFixed(1)}%` });
+  }
+  return dona(items, { total: numero(porCat.total), etiquetaTotal: esGasto ? "Gastado" : "Ingresado" });
+}
+
+function pintarSaldos(cuentas) {
+  if (!cuentas.length) return vacio("Sin cuentas.");
+  const porMoneda = new Map();
+  for (const c of cuentas.filter((x) => x.activa)) {
+    if (!porMoneda.has(c.id_moneda)) porMoneda.set(c.id_moneda, { simbolo: c.simbolo, cuentas: [] });
+    porMoneda.get(c.id_moneda).cuentas.push(c);
+  }
+  if (!porMoneda.size) return vacio("No hay cuentas activas.");
+  return [...porMoneda.values()].map((g) => {
+    const total = g.cuentas.reduce((a, c) => a + numero(c.saldo_actual), 0);
+    const items = g.cuentas
+      .sort((a, b) => numero(b.saldo_actual) - numero(a.saldo_actual))
+      .map((c) => ({ nombre: c.nombre, valor: numero(c.saldo_actual), etiqueta: formatearMonto(c.saldo_actual, g.simbolo) }));
+    return `<div class="rp-sub">${escaparHtml(g.simbolo)} · Total ${formatearMonto(total, g.simbolo)}</div>${barrasH(items)}`;
+  }).join("");
+}
+
 export async function cargar() {
   const p = rango();
   const tipo = $("#rep-tipo").value;
-  const [resumen, porCat, saldos, tarjetas] = await Promise.all([
-    apiFetch("/reportes/resumen?" + p.toString()),
+  const [mensual, porCat, saldos, tarjetas] = await Promise.all([
+    apiFetch("/reportes/mensual?" + p.toString()),
     apiFetch(`/reportes/por-categoria?tipo=${tipo}&` + p.toString()),
     apiFetch("/reportes/saldos"),
     apiFetch("/reportes/tarjetas?" + p.toString()),
   ]);
 
-  $("#rep-resumen").innerHTML = resumen.monedas.length
-    ? resumen.monedas.flatMap((m) => [
-        kpi({ etiqueta: `Ingresos · ${m.simbolo}`, valorHtml: formatearMonto(m.ingresos, m.simbolo), tono: "pos" }),
-        kpi({ etiqueta: `Gastos · ${m.simbolo}`, valorHtml: formatearMonto(m.gastos, m.simbolo), tono: "neg" }),
-        kpi({ etiqueta: `Balance · ${m.simbolo}`, valorHtml: formatearMonto(m.balance, m.simbolo), tono: numero(m.balance) < 0 ? "neg" : "pos" }),
-      ]).join("")
-    : `<div class="empty">Sin movimientos en el período.</div>`;
-
-  const esGasto = porCat.tipo === "gasto";
-  $("#rep-categorias").innerHTML = porCat.categorias.length
-    ? porCat.categorias.map((c) => barra({
-        nombre: c.nombre,
-        valorHtml: `<strong>${formatearMonto(c.total)}</strong> · ${c.porcentaje.toFixed(1)}%`,
-        porcentaje: c.porcentaje,
-        clase: esGasto ? "gasto" : "ingreso",
-      })).join("")
-    : `<p class="muted small">Sin datos de categorías.</p>`;
-
+  $("#rep-mensual").innerHTML = pintarMensual(mensual.meses);
+  $("#rep-categorias").innerHTML = pintarCategorias(porCat);
   $("#rep-tarjetas").innerHTML = tarjetas.tarjetas.length
-    ? tarjetas.tarjetas.map((t) => {
-        const pct = numero(t.limite_credito) > 0 ? Math.min(100, (numero(t.consumo_periodo) / numero(t.limite_credito)) * 100) : 0;
-        return barra({
-          nombre: t.nombre,
-          valorHtml: `Consumo: <strong>${formatearMonto(t.consumo_periodo, t.simbolo)}</strong>`,
-          porcentaje: Math.max(2, pct),
-          clase: "gasto",
-          nota: `Deuda ${formatearMonto(t.deuda, t.simbolo)} · Disponible ${formatearMonto(t.disponible, t.simbolo)} · Pagos ${formatearMonto(t.pagos_periodo, t.simbolo)}`,
-        });
-      }).join("")
-    : `<p class="muted small">Sin tarjetas.</p>`;
-
-  const tbody = $("#rep-saldos");
-  tbody.innerHTML = saldos.cuentas.length
-    ? saldos.cuentas.map((c) => `
-      <tr>
-        <td>${escaparHtml(c.nombre)}</td>
-        <td><span class="badge badge-info">${ETIQUETA_TIPO_CUENTA[c.tipo_cuenta] || c.tipo_cuenta}</span></td>
-        <td>${escaparHtml(c.simbolo)}</td>
-        <td class="right mono">${formatearMonto(c.saldo_actual, c.simbolo)}</td>
-        <td>${c.activa ? '<span class="badge badge-success">Activa</span>' : '<span class="badge badge-danger">Inactiva</span>'}</td>
-      </tr>`).join("")
-    : `<tr><td colspan="5"><div class="empty">Sin cuentas.</div></td></tr>`;
+    ? `<div class="rp-bars">${tarjetas.tarjetas.map(barraTarjeta).join("")}</div>`
+    : vacio("Sin tarjetas.");
+  $("#rep-saldos").innerHTML = pintarSaldos(saldos.cuentas);
 }
 
 export function bind() {
