@@ -1,7 +1,7 @@
 {# Modales compartidos por las vistas #}
 <div id="modal-abono" class="modal-backdrop hidden">
   <div class="card modal">
-    <div class="card-header"><h2>Registrar abono</h2><button id="btn-cerrar-abono" type="button" class="btn btn-icon btn-ghost">✕</button></div>
+    <div class="card-header"><h2>Registrar abono</h2><button id="btn-cerrar-abono" type="button" class="btn btn-icon btn-ghost" aria-label="Cerrar"><i data-lucide="x"></i></button></div>
     <div class="card-body">
       <p class="small muted" id="abono-info"></p>
       <p class="small">Pendiente: <strong class="mono" id="abono-pendiente"></strong></p>
@@ -19,7 +19,7 @@
 
 <div id="modal-pago" class="modal-backdrop hidden">
   <div class="card modal">
-    <div class="card-header"><h2>Pagar tarjeta</h2><button id="btn-cerrar-pago" type="button" class="btn btn-icon btn-ghost">✕</button></div>
+    <div class="card-header"><h2>Pagar tarjeta</h2><button id="btn-cerrar-pago" type="button" class="btn btn-icon btn-ghost" aria-label="Cerrar"><i data-lucide="x"></i></button></div>
     <div class="card-body">
       <p class="small muted" id="pago-info"></p>
       <form id="form-pago" class="stack" style="gap:12px;margin-top:12px">
@@ -35,7 +35,7 @@
 
 <div id="modal-cuenta" class="modal-backdrop hidden">
   <div class="card modal">
-    <div class="card-header"><h2>Editar cuenta</h2><button id="btn-cerrar-cuenta" type="button" class="btn btn-icon btn-ghost">✕</button></div>
+    <div class="card-header"><h2>Editar cuenta</h2><button id="btn-cerrar-cuenta" type="button" class="btn btn-icon btn-ghost" aria-label="Cerrar"><i data-lucide="x"></i></button></div>
     <div class="card-body">
       <form id="form-edit-cuenta" class="stack" style="gap:12px">
         <input type="hidden" id="edit-cuenta-id">
@@ -65,7 +65,7 @@
 
 <div id="modal-categoria" class="modal-backdrop hidden">
   <div class="card modal">
-    <div class="card-header"><h2>Editar categoría</h2><button id="btn-cerrar-categoria" type="button" class="btn btn-icon btn-ghost">✕</button></div>
+    <div class="card-header"><h2>Editar categoría</h2><button id="btn-cerrar-categoria" type="button" class="btn btn-icon btn-ghost" aria-label="Cerrar"><i data-lucide="x"></i></button></div>
     <div class="card-body">
       <form id="form-edit-categoria" class="stack" style="gap:12px">
         <input type="hidden" id="edit-cat-id">

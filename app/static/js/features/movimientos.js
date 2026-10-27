@@ -37,12 +37,16 @@ function crearFilaDetalle(cuentaId = "") {
   row.innerHTML = `
     <select class="detalle-cuenta">${opcionesCuentas(cuentaId)}</select>
     <input class="detalle-monto input-dinero" type="text" inputmode="decimal" placeholder="0" autocomplete="off">
-    <button type="button" class="btn btn-icon btn-danger detalle-quitar" title="Quitar">✕</button>`;
+    <button type="button" class="btn btn-icon btn-danger detalle-quitar" title="Quitar" aria-label="Quitar cuenta"><i data-lucide="x"></i></button>`;
   row.querySelector(".detalle-quitar").addEventListener("click", () => {
     if ($$("#detalles-container .split-row").length > 1) { row.remove(); actualizarSuma(); }
   });
   row.querySelector(".detalle-monto").addEventListener("input", actualizarSuma);
   return row;
+}
+/* Convierte los <i data-lucide> recién insertados en SVG (si la librería cargó). */
+function pintarIconos() {
+  if (window.lucide) window.lucide.createIcons();
 }
 function refrescarFilas() {
   $$("#detalles-container .detalle-cuenta").forEach((sel) => {
@@ -54,6 +58,7 @@ function refrescarFilas() {
 function crearFilasIniciales() {
   $("#detalles-container").innerHTML = "";
   $("#detalles-container").appendChild(crearFilaDetalle());
+  pintarIconos();
   sincronizarMontoUnico();
   actualizarSuma();
 }
@@ -190,6 +195,7 @@ export function bind() {
   $("#mov-dividir").addEventListener("change", aplicarModoDivision);
   $("#btn-add-detalle").addEventListener("click", () => {
     $("#detalles-container").appendChild(crearFilaDetalle());
+    pintarIconos();
     actualizarSuma();
   });
   $("#btn-filtrar").addEventListener("click", (e) => {
