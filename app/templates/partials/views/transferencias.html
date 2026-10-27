@@ -1,45 +1,150 @@
-{# Vista: Transferencias y pago de tarjeta #}
+{# Vista: Transferencias y pago de tarjeta (formularios + histórico con filtros) #}
 <section class="view" id="view-transferencias">
-  <div class="two-col">
+  <div class="two-col tr-forms">
+
+    {# ------------------------- Transferencia entre cuentas ------------------------- #}
     <div class="card">
       <div class="card-header"><h2>Transferencia entre cuentas propias</h2></div>
       <div class="card-body">
-        <form id="form-transferencia" class="stack" style="gap:14px">
-          <div class="form-field"><label class="label" for="tr-origen">Cuenta origen (se descuenta)</label><select id="tr-origen" required></select></div>
-          <div class="form-field"><label class="label" for="tr-destino">Cuenta destino (se acredita)</label><select id="tr-destino" required></select></div>
-          <div class="form-grid">
-            <div class="form-field"><label class="label" for="tr-monto">Monto</label><input id="tr-monto" type="text" inputmode="decimal" class="input-dinero" placeholder="0" autocomplete="off" required></div>
-            <div class="form-field"><label class="label" for="tr-fecha">Fecha</label><input id="tr-fecha" type="datetime-local"></div>
-          </div>
-          <div class="form-field"><label class="label" for="tr-descripcion">Descripción</label><input id="tr-descripcion" maxlength="255" placeholder="Opcional"></div>
-          <button type="submit" class="btn btn-primary btn-block">Transferir</button>
+        <div class="mov-aviso hidden" id="tr-aviso" role="status"></div>
+        <form id="form-transferencia" class="tr-form" novalidate autocomplete="off">
+          <fieldset id="tr-campos" class="tr-campos">
+            <div class="form-field">
+              <label class="label" for="tr-origen">Cuenta origen (se descuenta)</label>
+              <select id="tr-origen" required aria-describedby="tr-saldo err-tr-origen"></select>
+              <p class="tr-saldo" id="tr-saldo" aria-live="polite"></p>
+              <p class="campo-error" id="err-tr-origen" role="alert"></p>
+            </div>
+
+            <div class="tr-swap">
+              <button type="button" class="btn btn-icon btn-ghost" id="tr-intercambiar" aria-label="Intercambiar origen y destino" title="Intercambiar origen y destino"><i data-lucide="arrow-up-down" aria-hidden="true"></i></button>
+            </div>
+
+            <div class="form-field">
+              <label class="label" for="tr-destino">Cuenta destino (se acredita)</label>
+              <select id="tr-destino" required aria-describedby="err-tr-destino"></select>
+              <p class="campo-error" id="err-tr-destino" role="alert"></p>
+            </div>
+
+            <div class="tr-moneda-aviso hidden" id="tr-moneda-aviso" role="alert"></div>
+
+            <div class="form-field">
+              <label class="label" for="tr-monto">Monto</label>
+              <div class="mov-monto-grupo">
+                <span class="mov-moneda hidden" id="tr-moneda" aria-hidden="true"></span>
+                <input id="tr-monto" type="text" inputmode="decimal" class="input-dinero" placeholder="0" autocomplete="off" required aria-describedby="err-tr-monto">
+              </div>
+              <div class="tr-atajos" role="group" aria-label="Atajos de monto">
+                <button type="button" class="rango-chip" data-tr-pct="25">25%</button>
+                <button type="button" class="rango-chip" data-tr-pct="50">50%</button>
+                <button type="button" class="rango-chip" data-tr-pct="100">100%</button>
+              </div>
+              <p class="campo-error" id="err-tr-monto" role="alert"></p>
+            </div>
+
+            <div class="form-field">
+              <label class="label" for="tr-fecha">Fecha y hora</label>
+              <input id="tr-fecha" type="datetime-local">
+            </div>
+            <div class="form-field">
+              <label class="label" for="tr-descripcion">Descripción</label>
+              <input id="tr-descripcion" maxlength="255" placeholder="Opcional">
+            </div>
+
+            <p class="tr-resumen hidden" id="tr-resumen" aria-live="polite"></p>
+            <button type="submit" id="btn-transferir" class="btn btn-primary btn-block">Transferir</button>
+          </fieldset>
         </form>
       </div>
     </div>
 
+    {# ------------------------------ Pago de tarjeta ------------------------------ #}
     <div class="card">
       <div class="card-header"><h2>Pago de tarjeta de crédito</h2></div>
       <div class="card-body">
-        <form id="form-pago-tarjeta" class="stack" style="gap:14px">
-          <div class="form-field"><label class="label" for="pt-tarjeta">Tarjeta</label><select id="pt-tarjeta" required></select></div>
-          <div class="form-field"><label class="label" for="pt-origen">Cuenta desde la que se paga</label><select id="pt-origen" required></select></div>
-          <div class="form-field"><label class="label" for="pt-monto">Monto</label><input id="pt-monto" type="text" inputmode="decimal" class="input-dinero" placeholder="0" autocomplete="off" required></div>
-          <div class="form-field"><label class="label" for="pt-descripcion">Descripción</label><input id="pt-descripcion" maxlength="255" placeholder="Opcional"></div>
-          <button type="submit" class="btn btn-primary btn-block">Pagar tarjeta</button>
+        <div class="mov-aviso hidden" id="pt-aviso" role="status"></div>
+        <form id="form-pago-tarjeta" class="tr-form" novalidate autocomplete="off">
+          <fieldset id="pt-campos" class="tr-campos">
+            <div class="form-field">
+              <label class="label" for="pt-tarjeta">Tarjeta</label>
+              <select id="pt-tarjeta" required aria-describedby="err-pt-tarjeta"></select>
+              <p class="campo-error" id="err-pt-tarjeta" role="alert"></p>
+            </div>
+
+            <dl class="tr-tarjeta hidden" id="pt-info" aria-live="polite"></dl>
+
+            <div class="form-field">
+              <label class="label" for="pt-origen">Cuenta desde la que se paga</label>
+              <select id="pt-origen" required aria-describedby="pt-saldo err-pt-origen"></select>
+              <p class="tr-saldo" id="pt-saldo" aria-live="polite"></p>
+              <p class="campo-error" id="err-pt-origen" role="alert"></p>
+            </div>
+
+            <div class="tr-moneda-aviso hidden" id="pt-moneda-aviso" role="alert"></div>
+
+            <div class="form-field">
+              <label class="label" for="pt-monto">Monto</label>
+              <div class="mov-monto-grupo">
+                <span class="mov-moneda hidden" id="pt-moneda" aria-hidden="true"></span>
+                <input id="pt-monto" type="text" inputmode="decimal" class="input-dinero" placeholder="0" autocomplete="off" required aria-describedby="err-pt-monto">
+              </div>
+              <div class="tr-atajos" role="group" aria-label="Atajos de monto">
+                <button type="button" class="rango-chip" data-pt-atajo="total">Pagar total</button>
+                <button type="button" class="rango-chip" data-pt-atajo="otro">Otro monto</button>
+              </div>
+              <p class="campo-error" id="err-pt-monto" role="alert"></p>
+            </div>
+
+            <div class="form-field">
+              <label class="label" for="pt-fecha">Fecha y hora</label>
+              <input id="pt-fecha" type="datetime-local">
+            </div>
+            <div class="form-field">
+              <label class="label" for="pt-descripcion">Descripción</label>
+              <input id="pt-descripcion" maxlength="255" placeholder="Opcional">
+            </div>
+
+            <p class="tr-resumen hidden" id="pt-resumen" aria-live="polite"></p>
+            <button type="submit" id="btn-pagar-tarjeta" class="btn btn-primary btn-block">Pagar tarjeta</button>
+          </fieldset>
         </form>
       </div>
     </div>
   </div>
 
-  <div class="card" style="margin-top:20px">
-    <div class="card-header"><h2>Últimas transferencias y pagos</h2></div>
+  {# --------------------------------- Histórico --------------------------------- #}
+  <div class="card tr-historico">
+    <div class="card-header">
+      <h2>Últimas transferencias y pagos</h2>
+      <span class="small muted" id="tr-total" aria-live="polite"></span>
+    </div>
     <div class="card-body">
-      <div class="table-wrap">
-        <table class="table">
-          <thead><tr><th>Fecha</th><th>Descripción</th><th>Origen</th><th>Destino</th><th class="right">Monto</th></tr></thead>
-          <tbody id="tabla-transferencias"></tbody>
-        </table>
+      <div class="mov-rangos" role="group" aria-label="Rango de fechas">
+        <button type="button" class="rango-chip" data-tr-rango="7d" aria-pressed="false">7 días</button>
+        <button type="button" class="rango-chip" data-tr-rango="30d" aria-pressed="true">30 días</button>
+        <button type="button" class="rango-chip" data-tr-rango="mes" aria-pressed="false">Este mes</button>
+        <button type="button" class="rango-chip" data-tr-rango="todo" aria-pressed="false">Todo</button>
+      </div>
+      <div class="mov-filtros-fila">
+        <div class="form-field"><label class="label" for="trf-desde">Desde</label><input id="trf-desde" type="date"></div>
+        <div class="form-field"><label class="label" for="trf-hasta">Hasta</label><input id="trf-hasta" type="date"></div>
+        <div class="form-field"><label class="label" for="trf-tipo">Tipo</label>
+          <select id="trf-tipo"><option value="">Todos</option><option value="transferencia">Transferencia</option><option value="pago">Pago de tarjeta</option></select>
+        </div>
+        <div class="form-field"><label class="label" for="trf-cuenta">Cuenta</label><select id="trf-cuenta"></select></div>
+        <button id="btn-trf-limpiar" type="button" class="btn btn-ghost mov-limpiar">Limpiar</button>
       </div>
     </div>
+
+    <div class="tr-tabla">
+      <table class="table tabla-tr" id="tabla-tr" aria-label="Últimas transferencias y pagos">
+        <thead><tr>
+          <th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Descripción</th>
+          <th scope="col">Cuentas</th><th scope="col" class="right">Monto</th>
+        </tr></thead>
+        <tbody id="tabla-transferencias" aria-live="polite"></tbody>
+      </table>
+    </div>
+    <div class="mov-pie hidden" id="tr-pie"><button type="button" class="btn btn-ghost" id="btn-tr-mas">Cargar más</button></div>
   </div>
 </section>

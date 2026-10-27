@@ -1,0 +1,80 @@
+/* ==========================================================================
+   transferencias.css — Pantalla Transferencias y pago de tarjeta
+   Reutiliza componentes de movimientos.css (campo de monto, avisos, chips,
+   filtros, estados vacíos, esqueleto). Solo usa las variables de base.css.
+   ========================================================================== */
+
+.tr-forms { align-items: start; }
+.tr-form { display: block; }
+.tr-campos { display: grid; gap: var(--sp-4); border: 0; margin: 0; padding: 0; min-width: 0; }
+.tr-campos:disabled { opacity: .55; }
+.tr-campos .form-field { min-width: 0; }
+
+.tr-saldo { margin: 6px 0 0; font-size: var(--text-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+.tr-saldo:empty { display: none; }
+
+/* Botón de intercambio entre origen y destino. */
+.tr-swap { display: flex; justify-content: center; margin: calc(var(--sp-2) * -1) 0; }
+.tr-swap .btn svg.lucide { width: 18px; height: 18px; }
+
+.tr-atajos { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-2); }
+
+.tr-moneda-aviso {
+  padding: var(--sp-3); border-radius: var(--radius-sm); font-size: var(--text-sm); font-weight: 500;
+  background: var(--warning-soft); color: var(--warning); border: 1px solid var(--border);
+}
+
+.tr-resumen {
+  margin: 0; padding: var(--sp-3); border-radius: var(--radius-sm); font-size: var(--text-sm);
+  background: var(--primary-soft); color: var(--text);
+}
+
+/* Situación de la tarjeta elegida. */
+.tr-tarjeta {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--sp-3); margin: 0;
+  padding: var(--sp-3); border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border);
+}
+.tr-tarjeta dt { font-size: var(--text-xs); color: var(--muted); }
+.tr-tarjeta dd { margin: 2px 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tr-deuda { color: var(--danger); }
+.tr-alerta { color: var(--danger); }
+
+/* -------------------------------- Histórico -------------------------------- */
+.tr-historico { margin-top: var(--sp-4); }
+.tr-historico .card-header { flex-wrap: wrap; justify-content: space-between; gap: var(--sp-2); }
+
+/* Sin overflow aquí: así el encabezado sticky se pega al desplazar la página. */
+.tr-tabla { container-type: inline-size; container-name: trtabla; padding: 0 var(--sp-2) var(--sp-2); }
+.tabla-tr { table-layout: auto; transition: opacity .15s var(--ease); }
+.tabla-tr.recargando { opacity: .55; }
+.tabla-tr th {
+  position: sticky; top: 0; z-index: 2; background: var(--surface);
+  box-shadow: 0 1px 0 var(--border); border-bottom: 0; white-space: nowrap; padding: 9px 10px;
+}
+.tabla-tr td { padding: 7px 10px; vertical-align: middle; }
+.tabla-tr .t-fecha { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); font-size: var(--text-sm); }
+.tabla-tr .t-desc { max-width: 240px; overflow-wrap: anywhere; }
+.tabla-tr .t-cuentas { overflow-wrap: anywhere; }
+.tabla-tr .t-monto { white-space: nowrap; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tr-flecha { color: var(--muted); margin: 0 2px; }
+.tr-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Tabla -> lista de tarjetas cuando el espacio es poco. */
+@container trtabla (max-width: 640px) {
+  .tabla-tr thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .tabla-tr, .tabla-tr tbody { display: block; }
+  .tabla-tr tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-3); row-gap: 4px;
+    grid-template-areas: "cuentas monto" "desc tipo" "fecha fecha";
+    padding: var(--sp-3); border-bottom: 1px solid var(--border);
+  }
+  .tabla-tr tbody tr:hover { background: var(--surface-2); }
+  .tabla-tr td { display: block; padding: 0; border: 0; max-width: none; }
+  .tabla-tr .t-cuentas { grid-area: cuentas; font-weight: 600; }
+  .tabla-tr .t-monto { grid-area: monto; }
+  .tabla-tr .t-desc { grid-area: desc; font-size: var(--text-sm); color: var(--muted); }
+  .tabla-tr .t-tipo { grid-area: tipo; justify-self: end; }
+  .tabla-tr .t-fecha { grid-area: fecha; }
+  .tabla-tr .fila-estado { display: block; padding: 0; }
+  .tabla-tr .fila-estado td { padding: var(--sp-5) var(--sp-3); }
+}
