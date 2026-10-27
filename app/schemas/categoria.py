@@ -93,3 +93,41 @@ class FrecuenciaRecurrenciaOut(BaseModel):
     id_frecuencia: int
     nombre: str
     dias_intervalo: int
+
+
+class CategoriaSugeridaOut(BaseModel):
+    """Categoría sugerida por defecto, con los nombres de sus subcategorías."""
+
+    nombre: str
+    tipo: TipoCategoria
+    subcategorias: list[str] = Field(default_factory=list)
+
+
+class SugeridaItem(BaseModel):
+    """Una categoría (o subcategoría) del set sugerido que se quiere crear."""
+
+    nombre: str = Field(..., min_length=1, max_length=50)
+    tipo: TipoCategoria
+
+    @field_validator("nombre", mode="before")
+    @classmethod
+    def _limpiar_nombre(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("tipo", mode="before")
+    @classmethod
+    def _normalizar_tipo(cls, value: object) -> object:
+        return value.strip().lower() if isinstance(value, str) else value
+
+
+class SugeridasRequest(BaseModel):
+    """Selección de sugeridas a crear; sin ``seleccion`` se crean todas las que falten."""
+
+    seleccion: Optional[list[SugeridaItem]] = Field(default=None, max_length=50)
+
+
+class SugeridasResultado(BaseModel):
+    """Resultado de la creación masiva de categorías sugeridas."""
+
+    creadas: int = Field(..., description="Categorías nuevas (incluye padres creados por necesidad).")
+    existentes: int = Field(..., description="Pedidas que el usuario ya tenía (se omiten).")

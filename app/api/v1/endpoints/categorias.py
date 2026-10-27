@@ -13,8 +13,11 @@ from app.models import Usuario
 from app.schemas.categoria import (
     CategoriaCreate,
     CategoriaOut,
+    CategoriaSugeridaOut,
     CategoriaUpdate,
     FrecuenciaRecurrenciaOut,
+    SugeridasRequest,
+    SugeridasResultado,
     TipoMovimientoOut,
 )
 from app.services import categoria_service, transaccion_service
@@ -23,6 +26,7 @@ from app.services.categoria_service import (
     CategoriaNotFoundError,
     CategoriaPadreInvalidoError,
     CategoriaPadreNotFoundError,
+    CategoriaSugeridaDesconocidaError,
 )
 
 categorias_router = APIRouter(prefix="/categorias", tags=["Categorías"])
@@ -84,6 +88,43 @@ async def crear_categoria(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(exc),
+        )
+
+
+@categorias_router.get(
+    "/sugeridas",
+    response_model=list[CategoriaSugeridaOut],
+    summary="Listar categorías sugeridas",
+    description="Set por defecto de categorías y subcategorías que se pueden agregar con un clic.",
+)
+async def listar_sugeridas(_current_user: CurrentUserDep) -> list[CategoriaSugeridaOut]:
+    return categoria_service.listar_sugeridas()
+
+
+@categorias_router.post(
+    "/sugeridas",
+    response_model=SugeridasResultado,
+    status_code=status.HTTP_201_CREATED,
+    summary="Crear categorías sugeridas",
+    description=(
+        "Crea de una vez las sugeridas que el usuario todavía no tiene. Sin 'seleccion' "
+        "crea todas las que falten; con 'seleccion' solo esas (y su padre si hace falta). "
+        "Compara por nombre y tipo sin distinguir mayúsculas, así que no duplica."
+    ),
+)
+async def crear_sugeridas(
+    payload: SugeridasRequest,
+    session: SessionDep,
+    current_user: CurrentUserDep,
+) -> SugeridasResultado:
+    try:
+        return await categoria_service.crear_sugeridas(
+            session, current_user.id_usuario, payload.seleccion
+        )
+    except CategoriaSugeridaDesconocidaError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"'{exc}' no está en las categorías sugeridas.",
         )
 
 

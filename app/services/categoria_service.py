@@ -6,7 +6,15 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Categoria, TipoMovimiento
-from app.schemas.categoria import CategoriaCreate, CategoriaOut, CategoriaUpdate
+from app.models.enums import TipoCategoria
+from app.schemas.categoria import (
+    CategoriaCreate,
+    CategoriaOut,
+    CategoriaSugeridaOut,
+    CategoriaUpdate,
+    SugeridaItem,
+    SugeridasResultado,
+)
 
 
 class CategoriaServiceError(Exception):
@@ -27,6 +35,10 @@ class CategoriaPadreInvalidoError(CategoriaServiceError):
 
 class CategoriaConHijasError(CategoriaServiceError):
     """No se puede cambiar el tipo de una categoría que tiene subcategorías."""
+
+
+class CategoriaSugeridaDesconocidaError(CategoriaServiceError):
+    """La categoría pedida no pertenece al set de sugeridas."""
 
 
 # --------------------------------------------------------------------------- #
@@ -195,3 +207,120 @@ async def update_categoria(
     await session.commit()
     await session.refresh(categoria)
     return _a_salida(categoria)
+
+
+# --------------------------------------------------------------------------- #
+# Categorías sugeridas
+# --------------------------------------------------------------------------- #
+# Set por defecto: (nombre, tipo, subcategorías). Es la única fuente de verdad;
+# el front lo consulta con GET /categorias/sugeridas.
+CATEGORIAS_SUGERIDAS: tuple[tuple[str, TipoCategoria, tuple[str, ...]], ...] = (
+    ("Alimentación", TipoCategoria.gasto, ("Supermercado", "Restaurantes")),
+    ("Transporte", TipoCategoria.gasto, ("Combustible", "Taxi")),
+    ("Vivienda", TipoCategoria.gasto, ("Alquiler", "Servicios")),
+    ("Salud", TipoCategoria.gasto, ()),
+    ("Ocio", TipoCategoria.gasto, ()),
+    ("Educación", TipoCategoria.gasto, ()),
+    ("Ropa", TipoCategoria.gasto, ()),
+    ("Suscripciones", TipoCategoria.gasto, ()),
+    ("Sueldo", TipoCategoria.ingreso, ()),
+    ("Freelance", TipoCategoria.ingreso, ()),
+    ("Otros", TipoCategoria.ingreso, ()),
+)
+
+
+_Clave = tuple[str, TipoCategoria, str | None]
+
+
+def _clave(nombre: str, tipo: TipoCategoria, padre: str | None = None) -> _Clave:
+    """Clave de comparación: nombre + tipo + nombre del padre, sin distinguir mayúsculas.
+
+    ``padre`` es ``None`` para las categorías principales.
+    """
+    return nombre.strip().casefold(), tipo, (padre.strip().casefold() if padre else None)
+
+
+def listar_sugeridas() -> list[CategoriaSugeridaOut]:
+    """Devuelve el set de categorías sugeridas por defecto."""
+    return [
+        CategoriaSugeridaOut(nombre=nombre, tipo=tipo, subcategorias=list(hijas))
+        for nombre, tipo, hijas in CATEGORIAS_SUGERIDAS
+    ]
+
+
+async def crear_sugeridas(
+    session: AsyncSession,
+    id_usuario: int,
+    seleccion: list[SugeridaItem] | None = None,
+) -> SugeridasResultado:
+    """Crea en una sola transacción las sugeridas que el usuario todavía no tiene.
+
+    * Sin ``seleccion`` se crean todas las del set; con ``seleccion`` solo esas
+      (que deben pertenecer al set).
+    * Se compara por nombre, tipo y padre sin distinguir mayúsculas: lo que ya
+      existe se omite, sin duplicar. (Una "Servicios" principal del usuario no
+      cuenta como la subcategoría sugerida "Vivienda > Servicios".)
+    * Al crear una subcategoría se crea antes su padre si no existe.
+    * Opera solo sobre las categorías del usuario indicado.
+
+    Raises:
+        CategoriaSugeridaDesconocidaError: Si se pide algo fuera del set.
+    """
+    catalogo: list[tuple[str, TipoCategoria, str | None]] = []
+    for nombre, tipo, hijas in CATEGORIAS_SUGERIDAS:
+        catalogo.append((nombre, tipo, None))
+        catalogo.extend((hija, tipo, nombre) for hija in hijas)
+    # Los nombres del set son únicos por tipo: alcanza con nombre + tipo para elegir una.
+    por_nombre = {_clave(n, t): (n, t, p) for n, t, p in catalogo}
+
+    if seleccion is None:
+        pedidas = catalogo
+    else:
+        pedidas = []
+        for item in seleccion:
+            encontrada = por_nombre.get(_clave(item.nombre, item.tipo))
+            if encontrada is None:
+                raise CategoriaSugeridaDesconocidaError(item.nombre)
+            pedidas.append(encontrada)
+
+    existentes = (
+        await session.scalars(select(Categoria).where(Categoria.id_usuario == id_usuario))
+    ).all()
+    nombre_por_id = {c.id_categoria: c.nombre for c in existentes}
+    ids: dict[_Clave, int] = {
+        _clave(c.nombre, c.tipo, nombre_por_id.get(c.id_categoria_padre)): c.id_categoria
+        for c in existentes
+    }
+
+    creadas = 0
+    omitidas = 0
+    try:
+        for nombre, tipo, nombre_padre in pedidas:
+            if _clave(nombre, tipo, nombre_padre) in ids:
+                omitidas += 1
+                continue
+
+            id_padre = None
+            if nombre_padre is not None:
+                clave_padre = _clave(nombre_padre, tipo)
+                if clave_padre not in ids:
+                    padre = Categoria(id_usuario=id_usuario, nombre=nombre_padre, tipo=tipo)
+                    session.add(padre)
+                    await session.flush()
+                    ids[clave_padre] = padre.id_categoria
+                    creadas += 1
+                id_padre = ids[clave_padre]
+
+            categoria = Categoria(
+                id_usuario=id_usuario, id_categoria_padre=id_padre, nombre=nombre, tipo=tipo
+            )
+            session.add(categoria)
+            await session.flush()
+            ids[_clave(nombre, tipo, nombre_padre)] = categoria.id_categoria
+            creadas += 1
+        await session.commit()
+    except Exception:
+        await session.rollback()
+        raise
+
+    return SugeridasResultado(creadas=creadas, existentes=omitidas)
