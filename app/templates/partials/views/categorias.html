@@ -1,0 +1,24 @@
+{# Vista: Categorías jerárquicas #}
+<section class="view" id="view-categorias">
+  <div class="two-col">
+    <div class="card">
+      <div class="card-header"><h2>Árbol de categorías</h2></div>
+      <div class="card-body"><div class="accounts-grid" id="categorias-arbol"></div></div>
+    </div>
+    <div class="card" style="align-self:start">
+      <div class="card-header"><h2>Nueva categoría</h2></div>
+      <div class="card-body">
+        <form id="form-categoria" class="stack" style="gap:12px">
+          <div class="form-grid">
+            <div class="form-field"><label class="label" for="cat-nombre">Nombre</label><input id="cat-nombre" maxlength="50" placeholder="Ej. Servicios" required></div>
+            <div class="form-field"><label class="label" for="cat-tipo">Tipo</label>
+              <select id="cat-tipo"><option value="gasto">Gasto</option><option value="ingreso">Ingreso</option></select>
+            </div>
+            <div class="form-field full"><label class="label" for="cat-padre">Categoría padre (opcional)</label><select id="cat-padre"></select></div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Crear categoría</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>

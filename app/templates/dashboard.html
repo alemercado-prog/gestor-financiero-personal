@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}Panel · Gestor de Finanzas{% endblock %}
+
+{% block content %}
+<div class="app-shell">
+  {% include "partials/sidebar.html" %}
+  <div class="backdrop" id="backdrop"></div>
+
+  <div class="app-main">
+    {% include "partials/topbar.html" %}
+    <main class="views">
+      {% include "partials/views/resumen.html" %}
+      {% include "partials/views/movimientos.html" %}
+      {% include "partials/views/transferencias.html" %}
+      {% include "partials/views/tarjetas.html" %}
+      {% include "partials/views/recurrentes.html" %}
+      {% include "partials/views/reportes.html" %}
+      {% include "partials/views/cuentas.html" %}
+      {% include "partials/views/categorias.html" %}
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+{% block modals %}
+{% include "partials/modals.html" %}
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="/static/js/app.js"></script>
+{% endblock %}

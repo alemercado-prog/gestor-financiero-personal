@@ -1,0 +1,25 @@
+{# Vista: Resumen general #}
+<section class="view" id="view-resumen">
+  <div class="kpis" id="resumen-kpis"></div>
+  <div class="two-col" style="margin-top:20px">
+    <div class="card">
+      <div class="card-header"><h2>Saldo por moneda</h2></div>
+      <div class="card-body"><div class="bars" id="resumen-monedas"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h2>Mis cuentas</h2></div>
+      <div class="card-body"><div class="accounts-grid" id="resumen-cuentas"></div></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:20px">
+    <div class="card-header"><h2>Últimos movimientos</h2></div>
+    <div class="card-body">
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Fecha</th><th>Descripción</th><th>Tipo</th><th class="right">Monto</th><th>Estado</th></tr></thead>
+          <tbody id="resumen-ultimos"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>

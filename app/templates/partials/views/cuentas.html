@@ -1,0 +1,49 @@
+{# Vista: Administración de cuentas y monedas #}
+<section class="view" id="view-cuentas">
+  <div class="two-col">
+    <div class="card">
+      <div class="card-header"><h2>Mis cuentas</h2></div>
+      <div class="card-body accounts-grid" id="cuentas-lista"></div>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <div class="card-header"><h2>Nueva cuenta</h2></div>
+        <div class="card-body">
+          <form id="form-cuenta" class="stack" style="gap:12px">
+            <div class="form-grid">
+              <div class="form-field"><label class="label" for="cuenta-moneda">Moneda</label><select id="cuenta-moneda" required></select></div>
+              <div class="form-field"><label class="label" for="cuenta-nombre">Nombre</label><input id="cuenta-nombre" maxlength="100" placeholder="Ej. Visa Itaú" required></div>
+              <div class="form-field"><label class="label" for="cuenta-tipo">Tipo</label>
+                <select id="cuenta-tipo" required>
+                  <option value="efectivo">Efectivo</option>
+                  <option value="debito">Débito</option>
+                  <option value="credito">Crédito</option>
+                  <option value="inversion">Inversión</option>
+                </select>
+              </div>
+              <div class="form-field"><label class="label" for="cuenta-saldo">Saldo inicial</label><input id="cuenta-saldo" type="text" inputmode="decimal" class="input-dinero" placeholder="0" autocomplete="off" value="0"></div>
+            </div>
+            <div id="cuenta-credito-fields" class="form-grid credit-fields hidden">
+              <div class="form-field"><label class="label" for="cuenta-limite">Límite</label><input id="cuenta-limite" type="text" inputmode="decimal" class="input-dinero" placeholder="0" autocomplete="off"></div>
+              <div class="form-field"><label class="label" for="cuenta-corte">Día de corte</label><input id="cuenta-corte" type="number" min="1" max="31" placeholder="15"></div>
+              <div class="form-field"><label class="label" for="cuenta-pago">Día de pago</label><input id="cuenta-pago" type="number" min="1" max="31" placeholder="25"></div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Crear cuenta</button>
+          </form>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2>Nueva moneda</h2></div>
+        <div class="card-body">
+          <form id="form-moneda" class="stack" style="gap:12px">
+            <div class="form-grid">
+              <div class="form-field"><label class="label" for="moneda-nombre">Nombre</label><input id="moneda-nombre" maxlength="50" placeholder="Dólar" required></div>
+              <div class="form-field"><label class="label" for="moneda-simbolo">Símbolo</label><input id="moneda-simbolo" maxlength="5" placeholder="USD" required></div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Crear moneda</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

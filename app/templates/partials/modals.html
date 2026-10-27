@@ -1,0 +1,81 @@
+{# Modales compartidos por las vistas #}
+<div id="modal-abono" class="modal-backdrop hidden">
+  <div class="card modal">
+    <div class="card-header"><h2>Registrar abono</h2><button id="btn-cerrar-abono" type="button" class="btn btn-icon btn-ghost">✕</button></div>
+    <div class="card-body">
+      <p class="small muted" id="abono-info"></p>
+      <p class="small">Pendiente: <strong class="mono" id="abono-pendiente"></strong></p>
+      <form id="form-abono" class="stack" style="gap:12px;margin-top:12px">
+        <div class="form-field"><label class="label" for="abono-cuenta">Cuenta</label><select id="abono-cuenta" required></select></div>
+        <div class="form-grid">
+          <div class="form-field"><label class="label" for="abono-monto">Monto del abono</label><input id="abono-monto" type="text" inputmode="decimal" class="input-dinero" placeholder="0" autocomplete="off" required></div>
+          <div class="form-field"><label class="label" for="abono-interes">Interés por mora</label><input id="abono-interes" type="text" inputmode="decimal" class="input-dinero" placeholder="0" autocomplete="off"></div>
+        </div>
+        <button id="btn-guardar-abono" type="submit" class="btn btn-primary btn-block">Registrar abono</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="modal-pago" class="modal-backdrop hidden">
+  <div class="card modal">
+    <div class="card-header"><h2>Pagar tarjeta</h2><button id="btn-cerrar-pago" type="button" class="btn btn-icon btn-ghost">✕</button></div>
+    <div class="card-body">
+      <p class="small muted" id="pago-info"></p>
+      <form id="form-pago" class="stack" style="gap:12px;margin-top:12px">
+        <input type="hidden" id="pago-tarjeta">
+        <div class="form-field"><label class="label" for="pago-origen">Cuenta origen</label><select id="pago-origen" required></select></div>
+        <div class="form-field"><label class="label" for="pago-monto">Monto a pagar</label><input id="pago-monto" type="text" inputmode="decimal" class="input-dinero" placeholder="0" autocomplete="off" required></div>
+        <div class="form-field"><label class="label" for="pago-descripcion">Descripción</label><input id="pago-descripcion" maxlength="255" placeholder="Opcional"></div>
+        <button id="btn-guardar-pago" type="submit" class="btn btn-primary btn-block">Pagar</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="modal-cuenta" class="modal-backdrop hidden">
+  <div class="card modal">
+    <div class="card-header"><h2>Editar cuenta</h2><button id="btn-cerrar-cuenta" type="button" class="btn btn-icon btn-ghost">✕</button></div>
+    <div class="card-body">
+      <form id="form-edit-cuenta" class="stack" style="gap:12px">
+        <input type="hidden" id="edit-cuenta-id">
+        <div class="form-grid">
+          <div class="form-field"><label class="label" for="edit-cuenta-nombre">Nombre</label><input id="edit-cuenta-nombre" maxlength="100" required></div>
+          <div class="form-field"><label class="label" for="edit-cuenta-moneda">Moneda</label><select id="edit-cuenta-moneda" required></select></div>
+          <div class="form-field"><label class="label" for="edit-cuenta-tipo">Tipo</label>
+            <select id="edit-cuenta-tipo">
+              <option value="efectivo">Efectivo</option>
+              <option value="debito">Débito</option>
+              <option value="credito">Crédito</option>
+              <option value="inversion">Inversión</option>
+            </select>
+          </div>
+          <div class="form-field"><label class="label" for="edit-cuenta-saldo">Saldo</label><input id="edit-cuenta-saldo" type="text" inputmode="decimal" class="input-dinero" placeholder="0" autocomplete="off"></div>
+        </div>
+        <div id="edit-cuenta-credito-fields" class="form-grid credit-fields hidden">
+          <div class="form-field"><label class="label" for="edit-cuenta-limite">Límite</label><input id="edit-cuenta-limite" type="text" inputmode="decimal" class="input-dinero" placeholder="0" autocomplete="off"></div>
+          <div class="form-field"><label class="label" for="edit-cuenta-corte">Día de corte</label><input id="edit-cuenta-corte" type="number" min="1" max="31"></div>
+          <div class="form-field"><label class="label" for="edit-cuenta-pago">Día de pago</label><input id="edit-cuenta-pago" type="number" min="1" max="31"></div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Guardar cambios</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="modal-categoria" class="modal-backdrop hidden">
+  <div class="card modal">
+    <div class="card-header"><h2>Editar categoría</h2><button id="btn-cerrar-categoria" type="button" class="btn btn-icon btn-ghost">✕</button></div>
+    <div class="card-body">
+      <form id="form-edit-categoria" class="stack" style="gap:12px">
+        <input type="hidden" id="edit-cat-id">
+        <div class="form-field"><label class="label" for="edit-cat-nombre">Nombre</label><input id="edit-cat-nombre" maxlength="50" required></div>
+        <div class="form-field"><label class="label" for="edit-cat-tipo">Tipo</label>
+          <select id="edit-cat-tipo"><option value="gasto">Gasto</option><option value="ingreso">Ingreso</option></select>
+        </div>
+        <div class="form-field"><label class="label" for="edit-cat-padre">Categoría padre</label><select id="edit-cat-padre"></select></div>
+        <button type="submit" class="btn btn-primary btn-block">Guardar cambios</button>
+      </form>
+    </div>
+  </div>
+</div>

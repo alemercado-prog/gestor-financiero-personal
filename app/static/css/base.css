@@ -1,0 +1,85 @@
+/* ==========================================================================
+   base.css — Tokens de diseño, reset, tipografía y utilidades
+   Capa 1 de 3 (base → components → layout)
+   ========================================================================== */
+
+:root {
+  /* Colores */
+  --bg: #f5f6fb;
+  --surface: #ffffff;
+  --surface-2: #f1f3f9;
+  --border: #e4e7ee;
+  --text: #1b2333;
+  --muted: #6b7385;
+  --primary: #4f46e5;
+  --primary-700: #4338ca;
+  --primary-soft: #eef0ff;
+  --success: #059669;
+  --success-soft: #d9f5ea;
+  --warning: #b45309;
+  --warning-soft: #fdeed3;
+  --danger: #dc2626;
+  --danger-soft: #fde3e3;
+  --info: #2563eb;
+  --info-soft: #dceafd;
+  --sidebar-bg: #111827;
+  --sidebar-text: #cbd5e1;
+
+  /* Formas y sombras */
+  --radius: 14px;
+  --radius-sm: 9px;
+  --shadow: 0 1px 2px rgba(20, 25, 40, .04), 0 8px 24px rgba(20, 25, 40, .06);
+  --shadow-lg: 0 12px 40px rgba(20, 25, 40, .16);
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+  /* Espaciado */
+  --sp-1: 6px;
+  --sp-2: 10px;
+  --sp-3: 14px;
+  --sp-4: 20px;
+  --sp-5: 28px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+
+body {
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--bg);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--primary); text-decoration: none; }
+
+/* ------------------------------ Utilidades ------------------------------- */
+.hidden { display: none !important; }
+.muted { color: var(--muted); }
+.small { font-size: .82rem; }
+.mono { font-variant-numeric: tabular-nums; }
+.right { text-align: right; }
+.center { text-align: center; }
+
+/* ------------------------- Primitivas de layout -------------------------- */
+.stack { display: grid; gap: var(--sp-4); }
+.two-col {
+  display: grid; gap: var(--sp-4);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.inline { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
+.divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+.empty {
+  padding: 26px 18px; text-align: center; color: var(--muted);
+  border: 1px dashed var(--border); border-radius: var(--radius-sm);
+}
+
+/* ----------------------------- Animaciones ------------------------------- */
+@keyframes slidein { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 980px) {
+  .two-col { grid-template-columns: 1fr; }
+}

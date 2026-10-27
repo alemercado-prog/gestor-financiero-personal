@@ -1,0 +1,121 @@
+/* ==========================================================================
+   layout.css — Estructuras de página (login y shell del panel)
+   Capa 3 de 3 (base → components → layout)
+   ========================================================================== */
+
+/* ------------------------------- Login ----------------------------------- */
+.auth-body {
+  display: grid; place-items: center; min-height: 100vh; padding: 32px 18px;
+  background:
+    radial-gradient(1100px 500px at 10% -10%, #e5e8ff 0%, transparent 55%),
+    radial-gradient(900px 500px at 110% 10%, #d9f5ea 0%, transparent 50%),
+    var(--bg);
+}
+.auth-wrap { width: 100%; max-width: 420px; }
+.auth-brand { text-align: center; margin-bottom: 22px; }
+.auth-brand .logo {
+  width: 54px; height: 54px; border-radius: 16px; margin: 0 auto 10px;
+  display: grid; place-items: center; font-size: 26px;
+  background: linear-gradient(140deg, var(--primary), #7c74f0);
+  color: #fff; box-shadow: var(--shadow);
+}
+.auth-brand h1 { font-size: 1.35rem; letter-spacing: -.01em; }
+.auth-brand p { color: var(--muted); font-size: .9rem; }
+.auth-card { padding: 24px; }
+.auth-form { display: grid; gap: 14px; margin-top: 18px; }
+.auth-msg { margin-top: 14px; font-size: .88rem; }
+.auth-msg.error { color: var(--danger); }
+.auth-msg.ok { color: var(--success); }
+
+/* --------------------------- Shell del panel ----------------------------- */
+.app-shell {
+  display: grid; grid-template-columns: 250px minmax(0, 1fr);
+  height: 100vh; overflow: hidden;
+}
+
+.sidebar {
+  background: var(--sidebar-bg); color: var(--sidebar-text);
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 16px 12px; overflow-y: auto;
+}
+.sb-brand {
+  display: flex; align-items: center; gap: 10px;
+  color: #fff; font-weight: 700; padding: 4px 8px 14px;
+}
+.sb-brand .logo {
+  width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center;
+  background: linear-gradient(140deg, var(--primary), #7c74f0); color: #fff;
+}
+.nav { display: grid; gap: 3px; }
+.nav-group {
+  font-size: .68rem; text-transform: uppercase; letter-spacing: .08em;
+  color: #64748b; padding: 12px 12px 4px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 10px 12px; border: 0; border-radius: 10px; cursor: pointer;
+  background: transparent; color: var(--sidebar-text); font: inherit; text-align: left; transition: .15s;
+}
+.nav-item .ico { width: 18px; text-align: center; }
+.nav-item:hover { background: rgba(255, 255, 255, .06); color: #fff; }
+.nav-item.active { background: var(--primary); color: #fff; }
+.sb-footer {
+  margin-top: auto; border-top: 1px solid rgba(255, 255, 255, .1);
+  padding-top: 12px; display: grid; gap: 8px;
+}
+.sb-user { display: flex; align-items: center; gap: 10px; color: #e5e7eb; font-size: .84rem; }
+.sb-user .avatar { background: rgba(255, 255, 255, .14); color: #fff; }
+.avatar {
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--primary-soft); color: var(--primary-700); font-weight: 700;
+}
+
+.app-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--surface);
+}
+.topbar h1 { font-size: 1.05rem; }
+.views { flex: 1; overflow-y: auto; padding: 22px; }
+.view { display: none; }
+.view.active { display: block; animation: fade .18s ease; }
+.view-title { margin-bottom: 16px; }
+.view-title h2 { font-size: 1.25rem; }
+.view-title p { color: var(--muted); font-size: .87rem; }
+
+.menu-toggle { display: none; }
+.backdrop { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 40; }
+.backdrop.show { display: block; }
+
+/* --------------------- Vista de una página (sin scroll) ------------------ */
+.view-completa { height: 100%; min-height: 0; }
+.view-completa.active {
+  display: grid;
+  grid-template-columns: minmax(330px, 400px) minmax(0, 1fr);
+  gap: var(--sp-4);
+}
+.view-completa > * { min-height: 0; }
+.columna-scroll { overflow-y: auto; min-height: 0; }
+.columna-flex {
+  display: grid; grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--sp-4); min-height: 0;
+}
+.card-flex { display: flex; flex-direction: column; min-height: 0; }
+.card-scroll { flex: 1; overflow-y: auto; min-height: 0; }
+
+/* -------------------------- Responsive (móvil) --------------------------- */
+@media (max-width: 900px) {
+  .app-shell { grid-template-columns: 1fr; }
+  .sidebar {
+    position: fixed; inset: 0 auto 0 0; width: 262px; z-index: 50;
+    transform: translateX(-100%); transition: transform .2s ease;
+  }
+  .sidebar.open { transform: none; }
+  .menu-toggle { display: inline-flex; }
+  .views { padding: 16px; }
+
+  /* En móvil la vista principal vuelve a flujo normal con scroll de página. */
+  .view-completa.active { grid-template-columns: 1fr; height: auto; }
+  .columna-scroll, .card-scroll { overflow: visible; }
+  .columna-flex { grid-template-rows: auto auto; }
+}

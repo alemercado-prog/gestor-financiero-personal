@@ -1,0 +1,44 @@
+{# Vista: Reportes #}
+<section class="view" id="view-reportes">
+  <div class="card">
+    <div class="card-body">
+      <div class="filters">
+        <div class="form-field"><label class="label" for="rep-desde">Desde</label><input id="rep-desde" type="date"></div>
+        <div class="form-field"><label class="label" for="rep-hasta">Hasta</label><input id="rep-hasta" type="date"></div>
+        <div class="form-field"><label class="label" for="rep-tipo">Categorías de</label>
+          <select id="rep-tipo"><option value="gasto">Gastos</option><option value="ingreso">Ingresos</option></select>
+        </div>
+        <div class="inline">
+          <button id="btn-rep-aplicar" type="button" class="btn btn-primary">Aplicar</button>
+          <button id="btn-rep-limpiar" type="button" class="btn btn-ghost">Limpiar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="view-title" style="margin-top:20px"><h2>Ingresos vs gastos</h2></div>
+  <div class="kpis" id="rep-resumen"></div>
+
+  <div class="two-col" style="margin-top:20px">
+    <div class="card">
+      <div class="card-header"><h2>Desglose por categoría</h2></div>
+      <div class="card-body"><div class="bars" id="rep-categorias"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h2>Consumo por tarjeta</h2></div>
+      <div class="card-body"><div class="bars" id="rep-tarjetas"></div></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:20px">
+    <div class="card-header"><h2>Saldos por cuenta</h2></div>
+    <div class="card-body">
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Cuenta</th><th>Tipo</th><th>Moneda</th><th class="right">Saldo</th><th>Estado</th></tr></thead>
+          <tbody id="rep-saldos"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>

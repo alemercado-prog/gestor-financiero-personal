@@ -1,0 +1,21 @@
+# Entorno virtual
+.venv/
+venv/
+
+# Variables de entorno (secretos)
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# IDEs
+.idea/
+.vscode/
+
+# Base de datos / respaldos
+*.sql
