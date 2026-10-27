@@ -5,6 +5,8 @@ import { $, $$, mostrarToast } from "../core/ui.js";
 import { escaparHtml, formatearMonto, formatearFechaHora, numero } from "../core/format.js";
 import { CLASE_ESTADO } from "../core/constants.js";
 import { valorMonto } from "../core/money.js";
+import { resaltarFila } from "../core/modal-edicion.js";
+import { editarMovimiento } from "./movimientos-edicion.js";
 import {
   state, opcionesCuentas, opcionesCategorias, opcionesFrecuencias, opcionesTipos,
   nombreCuenta, simboloDeCuenta, recargarCatalogos,
@@ -510,6 +512,22 @@ function descripcionHtml(t) {
   return `${escaparHtml(texto.slice(0, corte))} <span class="sin-corte">${escaparHtml(texto.slice(corte + 1))}${icono}</span>`;
 }
 
+/* Las transferencias y pagos de tarjeta se editan desde su propia pantalla. */
+export function botonEditarHtml(t) {
+  if (!t.tipo_movimiento || t.tipo_movimiento.factor_multiplicador === 0) return "";
+  return `<button type="button" class="btn btn-icon btn-ghost btn-sm btn-editar" data-editar="${t.id_transaccion}" aria-label="Editar"><i data-lucide="pencil" aria-hidden="true"></i></button>`;
+}
+
+/* Reemplaza una transacción de la lista (tras editarla), re-renderiza y resalta su fila. */
+export function reemplazarTransaccion(nueva) {
+  const i = filas.findIndex((f) => f.id_transaccion === nueva.id_transaccion);
+  if (i === -1) return;
+  filas[i] = nueva;
+  state.transacciones = filas;
+  renderHistorico();
+  resaltarFila($(`#tabla-transacciones tr[data-id="${nueva.id_transaccion}"]`));
+}
+
 function filaHtml(t) {
   const factor = t.tipo_movimiento ? t.tipo_movimiento.factor_multiplicador : 0;
   const claseMonto = factor < 0 ? "monto-gasto" : factor > 0 ? "monto-ingreso" : "";
@@ -523,7 +541,7 @@ function filaHtml(t) {
     && t.tipo_movimiento && t.tipo_movimiento.nombre !== "transferencia";
   const tituloEstado = t.estado === "pago_parcial" ? ` title="Pendiente: ${escaparHtml(formatearMonto(pendiente, simbolo))}"` : "";
   return `
-    <tr>
+    <tr data-id="${t.id_transaccion}">
       <td class="c-fecha">${escaparHtml(formatearFechaHora(t.fecha_movimiento || t.fecha_creacion))}</td>
       <td class="c-desc">${descripcionHtml(t)}</td>
       <td class="c-cat">${escaparHtml(t.categoria ? t.categoria.nombre : "—")}</td>
@@ -532,7 +550,7 @@ function filaHtml(t) {
       <td class="c-int">${numero(t.monto_interes) > 0 ? escaparHtml(formatearMonto(t.monto_interes, simbolo)) : ""}</td>
       <td class="c-estado"><span class="badge ${CLASE_ESTADO[t.estado] || ""}"${tituloEstado}>${escaparHtml(etiquetaEstado(t.estado))}</span></td>
       <td class="c-cuentas">${cuentasHtml(t)}</td>
-      <td class="c-accion">${puedeAbonar ? `<button type="button" class="btn btn-sm btn-ghost" data-abonar="${t.id_transaccion}" aria-label="Abonar a ${escaparHtml(t.descripcion || "la transacción")}">Abonar</button>` : ""}</td>
+      <td class="c-accion"><span class="acciones-fila">${botonEditarHtml(t)}${puedeAbonar ? `<button type="button" class="btn btn-sm btn-ghost" data-abonar="${t.id_transaccion}" aria-label="Abonar a ${escaparHtml(t.descripcion || "la transacción")}">Abonar</button>` : ""}</span></td>
     </tr>`;
 }
 
@@ -664,6 +682,10 @@ export function bind() {
 
   /* Atajos de rango, chips activos, estados vacíos, reintentar y "Cargar más" */
   $("#view-movimientos").addEventListener("click", (e) => {
+    const editar = e.target.closest("[data-editar]");
+    if (editar) {
+      return editarMovimiento(Number(editar.dataset.editar), editar, { alGuardar: reemplazarTransaccion, alNoExiste: cargar });
+    }
     const rango = e.target.closest("[data-rango]");
     if (rango) { aplicarRango(rango.dataset.rango); return cargar(); }
     const quitar = e.target.closest("[data-quitar]");

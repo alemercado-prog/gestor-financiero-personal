@@ -5,6 +5,8 @@ import { $, $$ } from "../core/ui.js";
 import { escaparHtml, formatearMonto, formatearFechaHora, numero } from "../core/format.js";
 import { CLASE_ESTADO } from "../core/constants.js";
 import { state } from "../store.js";
+import { editarMovimiento } from "./movimientos-edicion.js";
+import { botonEditarHtml } from "./movimientos.js";
 
 const DIAS_POR_VENCER = 5;
 const USO_ALTO = 90; // % del límite a partir del cual se avisa "Límite casi agotado"
@@ -320,7 +322,7 @@ function filaPanelHtml(t, a) {
       </div>
       <div class="tj-mov-linea">
         <span class="tj-mov-badges"><span class="badge ${CLASE_ESTADO[t.estado] || ""}">${escaparHtml(estado.charAt(0).toUpperCase() + estado.slice(1))}</span>${mora}</span>
-        ${puedeAbonar ? `<button type="button" class="btn btn-sm btn-ghost" data-abonar="${t.id_transaccion}" aria-label="Abonar a ${escaparHtml(t.descripcion || "la transacción")}">Abonar</button>` : ""}
+        <span class="acciones-fila">${botonEditarHtml(t)}${puedeAbonar ? `<button type="button" class="btn btn-sm btn-ghost" data-abonar="${t.id_transaccion}" aria-label="Abonar a ${escaparHtml(t.descripcion || "la transacción")}">Abonar</button>` : ""}</span>
       </div>
     </li>`;
 }
@@ -381,6 +383,10 @@ export function entrar() {
 
 export function bind() {
   $("#view-tarjetas").addEventListener("click", (e) => {
+    const editar = e.target.closest("[data-editar]");
+    if (editar) {
+      return editarMovimiento(Number(editar.dataset.editar), editar, { alGuardar: () => cargar(), alNoExiste: () => cargarPanel() });
+    }
     const ver = e.target.closest("[data-ver-mov]");
     if (ver) return abrirPanel(Number(ver.dataset.verMov), ver);
     if (e.target.closest("[data-tj-reintentar]")) return cargar();

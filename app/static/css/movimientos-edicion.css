@@ -1,0 +1,26 @@
+/* Modal de edición de movimientos. */
+.med-form { display: grid; gap: var(--sp-3); }
+.med-form .form-field { min-width: 0; }
+.med-par { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+
+.med-division { display: grid; gap: var(--sp-2); padding: var(--sp-3); background: var(--surface-2); border-radius: var(--radius-sm); }
+.med-division .split-row { grid-template-columns: minmax(0, 1fr) minmax(0, 130px); }
+.med-division .split-row select, .med-division .split-row input { min-width: 0; }
+.med-suma { font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--muted); }
+.med-suma.ok { color: var(--success); }
+.med-suma.bad { color: var(--danger); }
+
+.med-impacto {
+  padding: var(--sp-3); background: var(--primary-soft); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); font-size: var(--text-sm); font-variant-numeric: tabular-nums;
+}
+.med-impacto ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+
+/* Botón de editar en histórico y panel de tarjetas */
+.btn-editar { flex: none; }
+.btn-editar svg.lucide { width: 15px; height: 15px; }
+.acciones-fila { display: inline-flex; align-items: center; gap: var(--sp-1); justify-content: flex-end; flex-wrap: wrap; }
+@container tabla (max-width: 780px) {
+  .tabla-mov .acciones-fila { justify-content: flex-start; }
+}
+.tj-mov .acciones-fila { margin-left: auto; }
