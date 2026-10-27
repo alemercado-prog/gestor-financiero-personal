@@ -19,3 +19,16 @@ __pycache__/
 
 # Base de datos / respaldos
 *.sql
+
+# Notas de trabajo locales
+dev-notes/
+
+# Herramientas de IA / skills / contexto de diseño
+.claude/
+.agents/
+.cursor/
+.impeccable/
+CLAUDE.md
+AGENTS.md
+PRODUCT.md
+DESIGN.md
