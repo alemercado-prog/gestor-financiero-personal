@@ -1,5 +1,31 @@
-{# Vista: Tarjetas de crédito #}
+{# Vista: Tarjetas de crédito (resumen, tarjetas y panel de movimientos) #}
 <section class="view" id="view-tarjetas">
-  <div class="view-title"><h2>Tarjetas de crédito</h2><p>Límite, deuda, disponible y consumo del período.</p></div>
-  <div class="kpis" id="tarjetas-lista"></div>
+  <div class="view-title"><h2>Tarjetas de crédito</h2><p>Deuda, límite, disponible y vencimientos de cada tarjeta.</p></div>
+
+  <div class="tj-resumen" id="tj-resumen" aria-live="polite"></div>
+  <div class="tj-grid" id="tarjetas-lista" aria-busy="false"></div>
+
+  {# Panel lateral con las compras y abonos de una tarjeta #}
+  <div class="tj-fondo hidden" id="tj-fondo">
+    <aside class="tj-panel" id="tj-panel" role="dialog" aria-modal="true" aria-labelledby="tj-panel-titulo">
+      <header class="tj-panel-cab">
+        <div>
+          <h2 id="tj-panel-titulo">Movimientos</h2>
+          <p class="small muted" id="tj-panel-sub"></p>
+        </div>
+        <button type="button" class="btn btn-icon btn-ghost" id="tj-panel-cerrar" aria-label="Cerrar panel"><i data-lucide="x" aria-hidden="true"></i></button>
+      </header>
+      <div class="tj-panel-filtro">
+        <label class="label" for="tj-periodo">Período</label>
+        <select id="tj-periodo">
+          <option value="actual">Período actual</option>
+          <option value="anterior">Período anterior</option>
+          <option value="30d">Últimos 30 días</option>
+          <option value="todo">Todo</option>
+        </select>
+      </div>
+      <p class="tj-panel-total" id="tj-panel-total" aria-live="polite"></p>
+      <div class="tj-panel-cuerpo" id="tj-panel-cuerpo" aria-live="polite"></div>
+    </aside>
+  </div>
 </section>

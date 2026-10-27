@@ -5,6 +5,8 @@ import { $, $$, mostrarToast } from "../core/ui.js";
 import { escaparHtml, formatearMonto, formatearFechaHora, numero } from "../core/format.js";
 import { CLASE_ESTADO } from "../core/constants.js";
 import { valorMonto } from "../core/money.js";
+import { resaltarFila } from "../core/modal-edicion.js";
+import { editarMovimiento } from "./movimientos-edicion.js";
 import {
   state, opcionesCuentas, opcionesCategorias, opcionesFrecuencias, opcionesTipos,
   nombreCuenta, simboloDeCuenta, recargarCatalogos,
@@ -64,6 +66,7 @@ function calcularRango(clave) {
 }
 
 let rangoActivo = "7d"; // null cuando el usuario edita las fechas a mano
+let incluirSub = false; // el filtro de categoría incluye sus subcategorías (viene de un enlace de Reportes)
 
 function marcarChipsRango() {
   $$(".rango-chip").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.rango === rangoActivo)));
@@ -127,7 +130,6 @@ function renderAviso() {
   const sinCuentas = !state.cuentas.some((c) => c.activa);
   const sinCategorias = !!tipo && !esTransferencia && $("#mov-categoria").options.length <= 1;
   const items = [];
-  if (esTransferencia) items.push(["Las transferencias se registran en su propia pantalla.", "transferencias", "Ir a Transferencias"]);
   if (sinCategorias) items.push([`Aún no tienes categorías de ${tipo.nombre}.`, "categorias", "Ir a Categorías"]);
   if (sinCuentas) items.push(["Aún no tienes cuentas activas.", "cuentas", "Ir a Cuentas"]);
 
@@ -136,8 +138,25 @@ function renderAviso() {
   aviso.innerHTML = items.map(([texto, vista, boton]) => `
     <div class="mov-aviso-item"><span>${texto}</span>
       <button type="button" class="btn btn-sm btn-ghost" data-ir-vista="${vista}">${boton}</button></div>`).join("");
-  bloqueadoPorAviso = items.length > 0;
+  bloqueadoPorAviso = items.length > 0 || esTransferencia;
+  aplicarBloqueoTransferencia(esTransferencia);
   actualizarEnvio();
+}
+
+/* Transferencia: el cuerpo del formulario queda borroso e inerte (conserva sus valores) y un panel lleva a su pantalla. */
+let bloqueoPrevio = false;
+let tecladoEnTipo = false;
+function aplicarBloqueoTransferencia(activo) {
+  const cuerpo = $("#mov-cuerpo");
+  const panel = $("#mov-bloqueo");
+  cuerpo.inert = activo;
+  cuerpo.setAttribute("aria-hidden", String(activo));
+  cuerpo.classList.toggle("bloqueado", activo);
+  panel.inert = !activo;
+  panel.setAttribute("aria-hidden", String(!activo));
+  panel.classList.toggle("visible", activo);
+  if (activo && !bloqueoPrevio && !tecladoEnTipo) $("#btn-ir-transferencias").focus();
+  bloqueoPrevio = activo;
 }
 
 /* ---- Filas de la división de pago ---- */
@@ -311,7 +330,7 @@ function fueraDelRango(fechaMovimiento) {
 
 async function enviar(evento) {
   evento.preventDefault();
-  if (enviando) return;
+  if (enviando || bloqueadoPorAviso) return;
   const cuerpo = validar();
   if (!cuerpo) return;
 
@@ -357,7 +376,7 @@ const textoOpcion = (selector) => {
 function renderChipsActivos() {
   const f = leerFiltros();
   const chips = [];
-  if (f.categoria) chips.push(["categoria", `Categoría: ${textoOpcion("#filtro-categoria")}`]);
+  if (f.categoria) chips.push(["categoria", `Categoría: ${textoOpcion("#filtro-categoria")}${incluirSub ? " (con subcategorías)" : ""}`]);
   if (f.cuenta) chips.push(["cuenta", `Cuenta: ${textoOpcion("#filtro-cuenta")}`]);
   if (f.tipo) chips.push(["tipo", `Tipo: ${etiquetaTipo(textoOpcion("#filtro-tipo"))}`]);
   if (f.recurrente) chips.push(["recurrente", `Recurrente: ${textoOpcion("#filtro-recurrente")}`]);
@@ -382,6 +401,7 @@ function parametros(salto) {
   if (f.desde) p.set("fecha_desde", f.desde);
   if (f.hasta) p.set("fecha_hasta", f.hasta);
   if (f.categoria) p.set("id_categoria", f.categoria);
+  if (f.categoria && incluirSub) p.set("incluir_subcategorias", "true");
   if (f.cuenta) p.set("id_cuenta", f.cuenta);
   if (f.tipo) p.set("id_tipo_movimiento", f.tipo);
   if (f.recurrente) p.set("es_recurrente", f.recurrente);
@@ -492,6 +512,22 @@ function descripcionHtml(t) {
   return `${escaparHtml(texto.slice(0, corte))} <span class="sin-corte">${escaparHtml(texto.slice(corte + 1))}${icono}</span>`;
 }
 
+/* Las transferencias y pagos de tarjeta se editan desde su propia pantalla. */
+export function botonEditarHtml(t) {
+  if (!t.tipo_movimiento || t.tipo_movimiento.factor_multiplicador === 0) return "";
+  return `<button type="button" class="btn btn-icon btn-ghost btn-sm btn-editar" data-editar="${t.id_transaccion}" aria-label="Editar"><i data-lucide="pencil" aria-hidden="true"></i></button>`;
+}
+
+/* Reemplaza una transacción de la lista (tras editarla), re-renderiza y resalta su fila. */
+export function reemplazarTransaccion(nueva) {
+  const i = filas.findIndex((f) => f.id_transaccion === nueva.id_transaccion);
+  if (i === -1) return;
+  filas[i] = nueva;
+  state.transacciones = filas;
+  renderHistorico();
+  resaltarFila($(`#tabla-transacciones tr[data-id="${nueva.id_transaccion}"]`));
+}
+
 function filaHtml(t) {
   const factor = t.tipo_movimiento ? t.tipo_movimiento.factor_multiplicador : 0;
   const claseMonto = factor < 0 ? "monto-gasto" : factor > 0 ? "monto-ingreso" : "";
@@ -505,7 +541,7 @@ function filaHtml(t) {
     && t.tipo_movimiento && t.tipo_movimiento.nombre !== "transferencia";
   const tituloEstado = t.estado === "pago_parcial" ? ` title="Pendiente: ${escaparHtml(formatearMonto(pendiente, simbolo))}"` : "";
   return `
-    <tr>
+    <tr data-id="${t.id_transaccion}">
       <td class="c-fecha">${escaparHtml(formatearFechaHora(t.fecha_movimiento || t.fecha_creacion))}</td>
       <td class="c-desc">${descripcionHtml(t)}</td>
       <td class="c-cat">${escaparHtml(t.categoria ? t.categoria.nombre : "—")}</td>
@@ -514,7 +550,7 @@ function filaHtml(t) {
       <td class="c-int">${numero(t.monto_interes) > 0 ? escaparHtml(formatearMonto(t.monto_interes, simbolo)) : ""}</td>
       <td class="c-estado"><span class="badge ${CLASE_ESTADO[t.estado] || ""}"${tituloEstado}>${escaparHtml(etiquetaEstado(t.estado))}</span></td>
       <td class="c-cuentas">${cuentasHtml(t)}</td>
-      <td class="c-accion">${puedeAbonar ? `<button type="button" class="btn btn-sm btn-ghost" data-abonar="${t.id_transaccion}" aria-label="Abonar a ${escaparHtml(t.descripcion || "la transacción")}">Abonar</button>` : ""}</td>
+      <td class="c-accion"><span class="acciones-fila">${botonEditarHtml(t)}${puedeAbonar ? `<button type="button" class="btn btn-sm btn-ghost" data-abonar="${t.id_transaccion}" aria-label="Abonar a ${escaparHtml(t.descripcion || "la transacción")}">Abonar</button>` : ""}</span></td>
     </tr>`;
 }
 
@@ -575,11 +611,25 @@ export function poblar() {
 
 /* Al entrar a la pantalla el rango vuelve a los últimos 7 días (y la fecha, a "ahora"). */
 export function entrar() {
-  aplicarRango("7d");
+  // Enlace desde Reportes: /dashboard?vista=movimientos&categoria=ID&desde=AAAA-MM-DD&hasta=AAAA-MM-DD[&sub=1]
+  const p = new URLSearchParams(window.location.search);
+  if (p.get("vista") === "movimientos" && (p.get("categoria") || p.get("desde") || p.get("hasta"))) {
+    rangoActivo = null; // fechas a mano: ningún atajo queda activo
+    $("#filtro-desde").value = p.get("desde") || "";
+    $("#filtro-hasta").value = p.get("hasta") || "";
+    marcarChipsRango();
+    const categoria = p.get("categoria") || "";
+    $("#filtro-categoria").value = categoria;
+    if ($("#filtro-categoria").value !== categoria) $("#filtro-categoria").value = "";
+    incluirSub = p.get("sub") === "1" && !!$("#filtro-categoria").value;
+  } else {
+    aplicarRango("7d");
+  }
   $("#mov-fecha").value = ahoraLocal();
 }
 
 function limpiarFiltros() {
+  incluirSub = false;
   ["#filtro-categoria", "#filtro-cuenta", "#filtro-tipo", "#filtro-recurrente"].forEach((id) => { $(id).value = ""; });
   aplicarRango("7d");
   cargar();
@@ -591,6 +641,9 @@ export function bind() {
 
   /* Formulario */
   $("#form-movimiento").addEventListener("submit", enviar);
+  // Con teclado (flechas) el foco se queda en el selector de tipo; con el mouse pasa al botón del panel.
+  $("#mov-tipo").addEventListener("keydown", () => { tecladoEnTipo = true; });
+  $("#mov-tipo").addEventListener("pointerdown", () => { tecladoEnTipo = false; });
   $("#mov-tipo").addEventListener("change", () => { renderCategorias(); renderAviso(); CAMPOS_ERROR.forEach(limpiarError); });
   $("#mov-categoria").addEventListener("change", () => limpiarError("mov-categoria"));
   $("#mov-cuenta").addEventListener("change", () => { limpiarError("mov-cuenta"); aplicarVisibilidades(); });
@@ -618,6 +671,7 @@ export function bind() {
   });
 
   /* Filtros: se aplican solos al cambiar un campo */
+  $("#filtro-categoria").addEventListener("change", () => { incluirSub = false; }); // elegir a mano vuelve al filtro exacto
   ["#filtro-categoria", "#filtro-cuenta", "#filtro-tipo", "#filtro-recurrente"].forEach((id) => $(id).addEventListener("change", filtrar));
   ["#filtro-desde", "#filtro-hasta"].forEach((id) => $(id).addEventListener("change", () => {
     rangoActivo = null; // fechas a mano: ningún atajo queda activo
@@ -628,6 +682,10 @@ export function bind() {
 
   /* Atajos de rango, chips activos, estados vacíos, reintentar y "Cargar más" */
   $("#view-movimientos").addEventListener("click", (e) => {
+    const editar = e.target.closest("[data-editar]");
+    if (editar) {
+      return editarMovimiento(Number(editar.dataset.editar), editar, { alGuardar: reemplazarTransaccion, alNoExiste: cargar });
+    }
     const rango = e.target.closest("[data-rango]");
     if (rango) { aplicarRango(rango.dataset.rango); return cargar(); }
     const quitar = e.target.closest("[data-quitar]");

@@ -10,14 +10,25 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_user
 from app.db.session import get_db
 from app.models import Usuario
-from app.schemas.transaccion import PagoTarjetaCreate, TransaccionOut, TransferenciaCreate
-from app.services import transaccion_service
+from app.schemas.transaccion import (
+    EdicionInfo,
+    PagoTarjetaCreate,
+    TransaccionActualizadaOut,
+    TransaccionOut,
+    TransferenciaCreate,
+    TransferenciaUpdate,
+)
+from app.services import transaccion_service, transferencia_service
 from app.services.transaccion_service import (
     CuentaInactivaError,
     CuentaMismaError,
     CuentaNoEncontradaError,
+    EdicionBloqueadaError,
     MonedaDistintaError,
+    SaldoInsuficienteError,
     TarjetaInvalidaError,
+    TransaccionNoEncontradaError,
+    TransaccionTipoInvalidaError,
 )
 
 router = APIRouter(prefix="/transferencias", tags=["Transferencias"])
@@ -58,6 +69,70 @@ async def crear_transferencia(
             detail=str(exc) if isinstance(exc, (CuentaMismaError, MonedaDistintaError))
             else "Alguna de las cuentas indicadas está desactivada.",
         )
+
+
+@router.get(
+    "/{id_transaccion}/edicion",
+    response_model=EdicionInfo,
+    summary="Qué se puede editar de una transferencia",
+)
+async def info_edicion(
+    id_transaccion: int, session: SessionDep, current_user: CurrentUserDep
+) -> EdicionInfo:
+    try:
+        return await transferencia_service.info_edicion(
+            session, current_user.id_usuario, id_transaccion
+        )
+    except TransaccionNoEncontradaError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="La transferencia no existe.",
+        )
+    except TransaccionTipoInvalidaError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+
+
+@router.patch(
+    "/{id_transaccion}",
+    response_model=TransaccionActualizadaOut,
+    summary="Editar una transferencia o pago de tarjeta",
+    description=(
+        "Revierte el efecto original sobre los saldos y aplica el nuevo en una "
+        "sola transacción. Devuelve la transferencia y los saldos que cambiaron."
+    ),
+)
+async def editar_transferencia(
+    id_transaccion: int,
+    payload: TransferenciaUpdate,
+    session: SessionDep,
+    current_user: CurrentUserDep,
+) -> TransaccionActualizadaOut:
+    try:
+        return await transferencia_service.editar_transferencia(
+            session, current_user.id_usuario, id_transaccion, payload
+        )
+    except TransaccionNoEncontradaError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="La transferencia no existe.",
+        )
+    except CuentaNoEncontradaError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Alguna de las cuentas indicadas no existe.",
+        )
+    except EdicionBloqueadaError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
+    except CuentaInactivaError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    except (
+        CuentaMismaError,
+        MonedaDistintaError,
+        TarjetaInvalidaError,
+        SaldoInsuficienteError,
+        TransaccionTipoInvalidaError,
+    ) as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
 
 
 @tarjetas_router.post(

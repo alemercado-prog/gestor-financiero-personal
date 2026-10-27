@@ -15,8 +15,8 @@
 @media (max-width: 900px) { .view.mov.active { padding-top: 16px; } }
 /* El formulario acompaña al histórico mientras se desplaza la página. */
 .mov-lateral {
-  position: sticky; top: var(--sp-2); align-self: start;
-  max-height: calc(100vh - 88px); overflow-y: auto; overflow-x: hidden;
+  position: sticky; top: calc(var(--topbar-h) + var(--sp-2)); align-self: start;
+  max-height: calc(100vh - var(--topbar-h) - var(--sp-4)); max-height: calc(100dvh - var(--topbar-h) - var(--sp-4)); overflow-y: auto; overflow-x: hidden;
   scrollbar-gutter: stable;
 }
 .mov-principal { display: grid; gap: var(--sp-4); min-width: 0; }
@@ -29,6 +29,23 @@
 .mov-form { display: grid; gap: var(--sp-4); }
 .mov-form .form-field { min-width: 0; }
 .mov-form input, .mov-form select { min-width: 0; }
+
+/* Tipo Transferencia: cuerpo borroso e inerte con un panel encima (el selector de tipo queda fuera, usable). */
+.mov-zona { position: relative; }
+.mov-cuerpo { transition: filter .2s var(--ease), opacity .2s var(--ease); }
+.mov-cuerpo.bloqueado { filter: blur(4px); opacity: .6; pointer-events: none; user-select: none; }
+.mov-bloqueo {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: var(--sp-3);
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity .2s var(--ease), visibility 0s linear .2s;
+}
+.mov-bloqueo.visible { opacity: 1; visibility: visible; pointer-events: auto; transition-delay: 0s; }
+.mov-bloqueo-panel {
+  display: grid; gap: var(--sp-3); justify-items: center; text-align: center; max-width: 100%; padding: var(--sp-4);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg);
+}
+.mov-bloqueo-panel p { margin: 0; font-weight: 600; text-wrap: balance; }
+@media (prefers-reduced-motion: reduce) { .mov-cuerpo, .mov-bloqueo { transition: none; } }
 .mov-par { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
 .mov-check { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--text-sm); cursor: pointer; }
 .mov-check input { width: auto; flex: none; margin: 0; accent-color: var(--primary); }
@@ -82,12 +99,12 @@
 .rango-chip:hover { border-color: var(--primary); color: var(--text); }
 .rango-chip[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--on-accent); }
 
-/* Una sola fila alineada; si no entra, envuelve. Limpiar queda al final, alineado con los campos. */
-.mov-filtros-fila { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-3); }
-.mov-filtros-fila .form-field { flex: 1 1 130px; min-width: 0; }
+/* Grilla con columnas de mínimo 170px (el input de fecha no baja de ahí): envuelve sin que los campos se pisen. */
+.mov-filtros-fila { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); align-items: end; gap: var(--sp-3); }
+.mov-filtros-fila .form-field { min-width: 0; }
 /* Misma altura en todos los controles para que las etiquetas y el botón queden alineados. */
-.mov-filtros-fila input, .mov-filtros-fila select, .mov-limpiar { height: 42px; }
-.mov-limpiar { flex: none; }
+.mov-filtros-fila input, .mov-filtros-fila select, .mov-limpiar { height: 42px; width: 100%; min-width: 0; }
+.mov-limpiar { justify-self: start; width: auto; }
 
 .mov-activos { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-3); }
 .filtro-chip {
@@ -105,7 +122,7 @@
 .tabla-mov { table-layout: auto; transition: opacity .15s var(--ease); }
 .tabla-mov.recargando { opacity: .55; }
 .tabla-mov th {
-  position: sticky; top: 0; z-index: 2; background: var(--surface);
+  position: sticky; top: var(--topbar-h); z-index: 2; background: var(--surface);
   box-shadow: 0 1px 0 var(--border); border-bottom: 0; white-space: nowrap;
 }
 .tabla-mov td { padding: 7px 10px; vertical-align: middle; }

@@ -1,0 +1,86 @@
+/* ==========================================================================
+   modal-edicion.css — Modal de edición compartido (prefijo me-)
+   Solo usa las variables de base.css.
+   ========================================================================== */
+
+body.modal-abierto, body.modal-abierto .views { overflow: hidden; }
+
+.me-fondo {
+  position: fixed; inset: 0; z-index: 90;
+  display: grid; place-items: center; padding: var(--sp-4);
+  background: color-mix(in oklch, var(--sidebar-bg) 62%, transparent);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  animation: me-fondo .2s var(--ease);
+}
+.me-dialogo {
+  width: min(560px, 100%); max-height: calc(100vh - 2 * var(--sp-4)); max-height: calc(100dvh - 2 * var(--sp-4));
+  display: flex; flex-direction: column; overflow: hidden;
+  box-shadow: var(--shadow-lg); border-radius: calc(var(--radius) + 6px);
+  animation: me-entrada .26s var(--ease);
+}
+@keyframes me-fondo { from { opacity: 0; } to { opacity: 1; } }
+@keyframes me-entrada { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+
+.me-cabecera {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--border);
+}
+.me-titulo { font-size: var(--text-md); line-height: 1.25; }
+.me-cerrar {
+  flex: none; width: 36px; height: 36px; display: grid; place-items: center; padding: 0;
+  border: 0; border-radius: 50%; cursor: pointer; background: transparent; color: var(--muted);
+  font-size: var(--text-lg); line-height: 1;
+  transition: background-color .15s var(--ease), color .15s var(--ease);
+}
+.me-cerrar:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.me-cerrar:disabled { opacity: .55; cursor: not-allowed; }
+
+.me-cuerpo {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  display: grid; gap: var(--sp-3); align-content: start; padding: var(--sp-5);
+}
+.me-cargando .me-cuerpo { opacity: .7; }
+
+.me-error {
+  flex: none; margin: 0 var(--sp-5) var(--sp-3); padding: var(--sp-3);
+  border-radius: var(--radius-sm); background: var(--danger-soft); color: var(--danger);
+  font-size: var(--text-sm); font-weight: 500;
+}
+.me-error[hidden], .me-confirmar[hidden], .me-pie[hidden], .me-nota-slot[hidden] { display: none; }
+
+.me-pie, .me-confirmar {
+  flex: none; display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5); border-top: 1px solid var(--border); background: var(--surface);
+}
+.me-confirmar { justify-content: space-between; flex-wrap: wrap; background: var(--warning-soft); }
+.me-confirmar-texto { font-size: var(--text-sm); font-weight: 600; }
+.me-acciones { display: flex; gap: var(--sp-2); }
+
+.me-nota {
+  display: flex; align-items: flex-start; gap: var(--sp-2); margin: 0;
+  padding: var(--sp-3); border-radius: var(--radius-sm);
+  background: var(--info-soft); color: var(--text); font-size: var(--text-sm);
+}
+.me-nota-icono {
+  flex: none; width: 18px; height: 18px; display: grid; place-items: center; margin-top: 1px;
+  border-radius: 50%; background: var(--info); color: var(--on-accent);
+  font-size: var(--text-xs); font-weight: 700; font-style: italic;
+}
+
+.me-cerrar:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+tr.me-resaltada, tr.me-resaltada > td { animation: me-resaltar 1.5s var(--ease); }
+@keyframes me-resaltar { from { background: var(--primary-soft); } to { background: transparent; } }
+
+@media (max-width: 600px) {
+  .me-fondo { padding: var(--sp-2); }
+  .me-dialogo { width: 100%; height: calc(100dvh - 2 * var(--sp-2)); max-height: none; }
+  .me-cabecera, .me-cuerpo, .me-pie, .me-confirmar { padding-left: var(--sp-4); padding-right: var(--sp-4); }
+  .me-error { margin-left: var(--sp-4); margin-right: var(--sp-4); }
+  .me-pie .me-acciones, .me-confirmar .me-acciones { width: 100%; }
+  .me-pie .btn, .me-confirmar .btn { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .me-fondo, .me-dialogo, tr.me-resaltada, tr.me-resaltada > td { animation: none; }
+  tr.me-resaltada, tr.me-resaltada > td { background: var(--primary-soft); }
+}

@@ -49,6 +49,8 @@ async function cambiarVista(nombre) {
   cerrarSidebar();
   const vista = VISTAS[nombre];
   if (vista && vista.entrar) vista.entrar();
+  // Los parámetros de la URL (enlaces entre pantallas) ya se consumieron: solo Reportes los conserva.
+  if (nombre !== "reportes" && window.location.search) window.history.replaceState(null, "", window.location.pathname);
   if (vista && vista.cargar) {
     try {
       await vista.cargar();
@@ -78,11 +80,19 @@ function bindAcciones() {
   document.addEventListener("click", (e) => {
     if (e.target.closest("#gr-ir-completo")) { e.preventDefault(); return cambiarVista("movimientos"); }
     const ir = e.target.closest("[data-ir-vista]");
-    if (ir) return cambiarVista(ir.dataset.irVista);
+    if (ir) {
+      // data-ir-params: filtros para la pantalla de destino (p. ej. categoria=3&desde=2026-10-01).
+      if (ir.dataset.irParams) window.history.replaceState(null, "", `${window.location.pathname}?vista=${ir.dataset.irVista}&${ir.dataset.irParams}`);
+      return cambiarVista(ir.dataset.irVista);
+    }
     const abonar = e.target.closest("[data-abonar]");
     if (abonar) return abonos.abrir(Number(abonar.dataset.abonar));
     const pagar = e.target.closest("[data-pagar]");
-    if (pagar) return tarjetas.abrirPago(Number(pagar.dataset.pagar), Number(pagar.dataset.deuda), pagar.dataset.nombre);
+    if (pagar) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; // abrir en otra pestaña: usa el href con query param
+      e.preventDefault();
+      return irAPagarTarjeta(Number(pagar.dataset.pagar));
+    }
     const editarCuenta = e.target.closest("[data-editar-cuenta]");
     if (editarCuenta) return cuentas.abrirEdicion(Number(editarCuenta.dataset.editarCuenta));
     const desactivarCuenta = e.target.closest("[data-desactivar-cuenta]");
@@ -90,6 +100,12 @@ function bindAcciones() {
     const editarCategoria = e.target.closest("[data-editar-categoria]");
     if (editarCategoria) return categorias.abrirEdicion(Number(editarCategoria.dataset.editarCategoria));
   });
+}
+
+/* Lleva a Transferencias con la tarjeta ya elegida en el formulario de pago. */
+async function irAPagarTarjeta(idTarjeta) {
+  await cambiarVista("transferencias");
+  transferencias.preseleccionarTarjeta(idTarjeta);
 }
 
 async function init() {
@@ -118,7 +134,16 @@ async function init() {
     if (vista && vista.cargar) vista.cargar().catch((err) => mostrarToast(err.message, "error"));
   });
   bindAcciones();
-  await cambiarVista("resumen");
+  // Enlace directo: /dashboard?vista=transferencias&tarjeta=ID
+  const params = new URLSearchParams(window.location.search);
+  const vistaInicial = params.get("vista");
+  if (vistaInicial && VISTAS[vistaInicial]) {
+    await cambiarVista(vistaInicial);
+    const idTarjeta = Number(params.get("tarjeta"));
+    if (vistaInicial === "transferencias" && idTarjeta) transferencias.preseleccionarTarjeta(idTarjeta);
+  } else {
+    await cambiarVista("resumen");
+  }
 }
 
 document.addEventListener("DOMContentLoaded", init);

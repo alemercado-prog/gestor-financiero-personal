@@ -13,6 +13,8 @@
             <div class="seg-tipo" id="mov-tipo" role="radiogroup" aria-labelledby="mov-tipo-etiqueta"></div>
           </div>
 
+          <div class="mov-zona">
+          <div class="mov-form mov-cuerpo" id="mov-cuerpo">
           <div class="form-field">
             <label class="label" for="mov-categoria">Categoría</label>
             <select id="mov-categoria" required></select>
@@ -68,6 +70,15 @@
           </div>
 
           <button type="submit" id="btn-guardar-mov" class="btn btn-primary btn-block">Registrar movimiento</button>
+          </div>
+
+          <div class="mov-bloqueo" id="mov-bloqueo" role="region" aria-label="Transferencias en su propia pantalla" aria-hidden="true" inert>
+            <div class="mov-bloqueo-panel">
+              <p>Las transferencias se registran en su propia pantalla</p>
+              <button type="button" class="btn btn-primary" id="btn-ir-transferencias" data-ir-vista="transferencias">Ir a Transferencias</button>
+            </div>
+          </div>
+          </div>
         </form>
       </div>
     </div>

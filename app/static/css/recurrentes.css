@@ -1,0 +1,106 @@
+/* ==========================================================================
+   recurrentes.css — Pantalla Pagos recurrentes
+   Reutiliza componentes de movimientos.css (campo de monto, avisos, estados
+   vacíos, esqueleto), categorias.css (control segmentado) y transferencias.css
+   (vista previa). Solo usa las variables de base.css.
+   ========================================================================== */
+
+.rec { display: grid; gap: var(--sp-4); max-width: 1180px; margin-inline: auto; }
+.rec > * { min-width: 0; }
+
+/* -------------------------------- Resumen --------------------------------- */
+.rec-resumen { display: grid; gap: var(--sp-3); }
+.rec-kpis { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.rec-kpi .v { display: grid; gap: 2px; font-size: var(--text-md); }
+.rec-kpi .v-nada { color: var(--muted); font-weight: 400; }
+.rec-kpi-gasto .rec-linea { color: var(--danger); }
+.rec-kpi-ingreso .rec-linea { color: var(--success); }
+.rec-linea.pos { color: var(--success); }
+.rec-linea.neg { color: var(--danger); }
+.rec-kpi .rec-pie { margin-top: 6px; font-size: var(--text-xs); color: var(--muted); }
+.rec-sin-moneda { font-size: var(--text-xs); font-weight: 400; color: var(--muted); }
+
+.rec-proximo {
+  display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; max-width: none;
+  padding: var(--sp-3); border-radius: var(--radius-sm); font-size: var(--text-sm);
+  background: var(--primary-soft); border: 1px solid var(--border);
+}
+.rec-proximo svg.lucide { width: 16px; height: 16px; flex: none; color: var(--primary-700); }
+.rec-proximo.pronto { background: var(--warning-soft); }
+.rec-proximo.vencido { background: var(--danger-soft); }
+
+/* ----------------------------- Panel de alta ------------------------------- */
+.rec-toggle svg.lucide { width: 16px; height: 16px; transition: transform .15s var(--ease); }
+.rec-toggle[aria-expanded="false"] svg.lucide { transform: rotate(180deg); }
+.rec-form { display: grid; gap: var(--sp-4); }
+.rec-seg { max-width: 360px; }
+.rec-campos {
+  display: grid; gap: var(--sp-4); border: 0; margin: 0; padding: 0; min-width: 0;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+}
+.rec-campos:disabled { opacity: .55; }
+.rec-campos .form-field { min-width: 0; align-content: start; }
+.rec-ancho { grid-column: 1 / -1; }
+.rec-ayuda { margin: 0; font-size: var(--text-sm); color: var(--muted); }
+.rec-ayuda:empty { display: none; }
+.rec-vista-previa { max-width: none; }
+.rec-envio { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.rec-estado { color: var(--success); font-weight: 600; }
+.rec-estado:empty { display: none; }
+
+/* -------------------------------- Lista ----------------------------------- */
+.rec-tabs-fila { padding: var(--sp-3) var(--sp-4) 0; }
+.rec-tabs { max-width: 320px; }
+.rec-n {
+  display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 999px;
+  background: var(--surface-2); color: var(--muted); font-size: var(--text-xs); text-align: center;
+}
+.tab.active .rec-n { background: var(--primary-soft); color: var(--primary-700); }
+
+/* Sin overflow aquí: así el encabezado sticky se pega al desplazar la página. */
+.rec-tabla { container-type: inline-size; container-name: rectabla; padding: 0 var(--sp-2) var(--sp-2); }
+.tabla-rec { table-layout: auto; transition: opacity .15s var(--ease); }
+.tabla-rec.recargando { opacity: .55; }
+.tabla-rec th {
+  position: sticky; top: var(--topbar-h); z-index: 2; background: var(--surface);
+  box-shadow: 0 1px 0 var(--border); border-bottom: 0; white-space: nowrap; padding: 9px 10px;
+}
+.tabla-rec td { padding: 9px 10px; vertical-align: middle; }
+.tabla-rec .r-desc { overflow-wrap: anywhere; min-width: 160px; }
+.r-nombre { font-weight: 600; }
+.r-cat { font-size: var(--text-sm); color: var(--muted); }
+.r-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.tabla-rec .r-frec { white-space: nowrap; }
+.tabla-rec .r-venc { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.r-fecha { display: block; }
+.r-rel { display: inline-block; font-size: var(--text-sm); color: var(--muted); }
+.r-rel.pronto, .r-rel.vencido { padding: 1px 8px; border-radius: 999px; font-size: var(--text-xs); font-weight: 600; }
+.r-rel.pronto { background: var(--warning-soft); color: var(--warning); }
+.r-rel.vencido { background: var(--danger-soft); color: var(--danger); }
+.tabla-rec .r-monto { white-space: nowrap; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tabla-rec .r-accion { text-align: right; white-space: nowrap; }
+.tabla-rec .r-accion:empty { display: none; }
+.tabla-rec tr.inactiva td { opacity: .55; }
+.tabla-rec .btn-sm { padding: 5px 11px; }
+
+/* Tabla -> lista de tarjetas cuando el espacio es poco. */
+@container rectabla (max-width: 680px) {
+  .tabla-rec thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .tabla-rec, .tabla-rec tbody { display: block; }
+  .tabla-rec tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-3); row-gap: 6px;
+    grid-template-areas: "desc monto" "frec venc" "accion accion";
+    padding: var(--sp-3); border-bottom: 1px solid var(--border);
+  }
+  .tabla-rec tbody tr:hover { background: var(--surface-2); }
+  .tabla-rec td { display: block; padding: 0; border: 0; min-width: 0; }
+  .tabla-rec .r-desc { grid-area: desc; }
+  .tabla-rec .r-monto { grid-area: monto; }
+  .tabla-rec .r-frec { grid-area: frec; font-size: var(--text-sm); color: var(--muted); align-self: center; }
+  .tabla-rec .r-venc { grid-area: venc; justify-self: end; text-align: right; }
+  .tabla-rec .r-accion { grid-area: accion; text-align: left; }
+  .tabla-rec .fila-estado { display: block; padding: 0; }
+  .tabla-rec .fila-estado td { padding: var(--sp-5) var(--sp-3); }
+}
+
+@media (prefers-reduced-motion: reduce) { .rec-toggle svg.lucide { transition: none; } }

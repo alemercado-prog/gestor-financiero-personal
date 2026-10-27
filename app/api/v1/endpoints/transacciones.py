@@ -11,19 +11,29 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_user
 from app.db.session import get_db
 from app.models import Usuario
-from app.schemas.transaccion import AbonoCreate, TransaccionCreate, TransaccionOut
+from app.schemas.transaccion import (
+    AbonoCreate,
+    EdicionInfo,
+    TransaccionActualizadaOut,
+    TransaccionCreate,
+    TransaccionOut,
+    TransaccionUpdate,
+)
 from app.services import transaccion_service
 from app.services.transaccion_service import (
     CategoriaNoEncontradaError,
     CategoriaTipoIncompatibleError,
     CuentaInactivaError,
     CuentaNoEncontradaError,
+    EdicionBloqueadaError,
     EstadoTransaccionInvalidoError,
     FrecuenciaNoEncontradaError,
     MontoExcedePendienteError,
     MontosInvalidosError,
+    SaldoInsuficienteError,
     TipoMovimientoNoEncontradoError,
     TransaccionNoEncontradaError,
+    TransaccionTipoInvalidaError,
     TransaccionPadreNoEncontradaError,
 )
 
@@ -107,6 +117,7 @@ async def listar_transacciones(
     fecha_desde: Annotated[Optional[date], Query(description="Fecha inicial (inclusive)")] = None,
     fecha_hasta: Annotated[Optional[date], Query(description="Fecha final (inclusive)")] = None,
     id_categoria: Annotated[Optional[int], Query(gt=0, description="Filtrar por categoría")] = None,
+    incluir_subcategorias: Annotated[bool, Query(description="Con id_categoria, incluir también sus subcategorías")] = False,
     id_cuenta: Annotated[Optional[int], Query(gt=0, description="Filtrar por cuenta")] = None,
     id_tipo_movimiento: Annotated[Optional[int], Query(gt=0, description="Filtrar por tipo de movimiento")] = None,
     es_recurrente: Annotated[Optional[bool], Query(description="Filtrar por recurrencia")] = None,
@@ -119,6 +130,7 @@ async def listar_transacciones(
         fecha_desde=fecha_desde,
         fecha_hasta=fecha_hasta,
         id_categoria=id_categoria,
+        incluir_subcategorias=incluir_subcategorias,
         id_cuenta=id_cuenta,
         id_tipo_movimiento=id_tipo_movimiento,
         es_recurrente=es_recurrente,
@@ -178,3 +190,82 @@ async def abonar_transaccion(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="El tipo de movimiento de la transacción no existe.",
         )
+
+
+@router.get(
+    "/{id_transaccion}/edicion",
+    response_model=EdicionInfo,
+    summary="Qué campos se pueden editar",
+    description="Devuelve la transacción fresca, los campos editables y el motivo del bloqueo.",
+)
+async def info_edicion(
+    id_transaccion: int,
+    session: SessionDep,
+    current_user: CurrentUserDep,
+) -> EdicionInfo:
+    try:
+        return await transaccion_service.get_edicion_info(
+            session, current_user.id_usuario, id_transaccion
+        )
+    except TransaccionNoEncontradaError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="La transacción no existe.",
+        )
+    except TransaccionTipoInvalidaError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+
+
+@router.patch(
+    "/{id_transaccion}",
+    response_model=TransaccionActualizadaOut,
+    summary="Editar un movimiento",
+    description=(
+        "Aplica solo los campos enviados y reajusta los saldos de las cuentas "
+        "afectadas en una única transacción."
+    ),
+)
+async def actualizar_transaccion(
+    id_transaccion: int,
+    payload: TransaccionUpdate,
+    session: SessionDep,
+    current_user: CurrentUserDep,
+) -> TransaccionActualizadaOut:
+    try:
+        return await transaccion_service.actualizar_transaccion(
+            session, current_user.id_usuario, id_transaccion, payload
+        )
+    except TransaccionNoEncontradaError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="La transacción no existe.",
+        )
+    except CategoriaNoEncontradaError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="La categoría indicada no existe.",
+        )
+    except TipoMovimientoNoEncontradoError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="El tipo de movimiento indicado no existe.",
+        )
+    except CuentaNoEncontradaError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Alguna de las cuentas indicadas no existe.",
+        )
+    except CuentaInactivaError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Alguna de las cuentas indicadas está desactivada.",
+        )
+    except EdicionBloqueadaError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
+    except (
+        SaldoInsuficienteError,
+        MontosInvalidosError,
+        CategoriaTipoIncompatibleError,
+        TransaccionTipoInvalidaError,
+    ) as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))

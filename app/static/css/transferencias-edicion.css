@@ -1,0 +1,27 @@
+/* ==========================================================================
+   transferencias-edicion.css — Edición de transferencias y pagos (prefijo tre-)
+   Solo usa las variables de base.css.
+   ========================================================================== */
+
+.tre-form { display: grid; gap: var(--sp-4); margin: 0; }
+.tre-form .form-field { min-width: 0; }
+.tre-swap { display: flex; justify-content: center; margin: calc(var(--sp-2) * -1) 0; }
+.tre-swap .btn svg.lucide { width: 18px; height: 18px; }
+.tre-form .campo-error:empty { display: none; }
+.tre-form .tr-saldo { margin-top: 6px; }
+.tre-impacto ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--sp-1); }
+.tre-impacto strong { font-variant-numeric: tabular-nums; }
+.tre-noexiste { display: grid; gap: var(--sp-2); justify-items: start; }
+
+/* Columna de acciones del histórico. */
+.tabla-tr .t-acciones { width: 1%; white-space: nowrap; text-align: right; }
+.tabla-tr .t-acciones .btn svg.lucide { width: 16px; height: 16px; }
+.tabla-tr th.tr-sr-th { padding: 0; border: 0; position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@container trtabla (max-width: 640px) {
+  .tabla-tr tr {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: "cuentas monto acciones" "desc tipo acciones" "fecha fecha fecha";
+  }
+  .tabla-tr .t-acciones { grid-area: acciones; align-self: center; width: auto; }
+}
