@@ -5,6 +5,7 @@ import { $, abrirModal, cerrarModal, mostrarToast } from "../core/ui.js";
 import { formatearMonto, numero } from "../core/format.js";
 import { valorMonto, establecerMonto } from "../core/money.js";
 import { state, opcionesCuentas, recargarCatalogos, emitir } from "../store.js";
+import { cuentaSugerida } from "./recurrentes.js";
 
 export function abrir(idTransaccion) {
   const tx = [...state.transacciones, ...state.recurrentes].find((x) => x.id_transaccion === idTransaccion);
@@ -13,7 +14,9 @@ export function abrir(idTransaccion) {
   const total = tx ? numero(tx.monto_total) : 0;
   $("#abono-info").textContent = tx ? (tx.descripcion || `Transacción #${idTransaccion}`) : `Transacción #${idTransaccion}`;
   $("#abono-pendiente").textContent = formatearMonto(total - pagado);
-  $("#abono-cuenta").innerHTML = opcionesCuentas();
+  // Recurrencias: se sugiere la cuenta habitual que se eligió al programarlas.
+  const sugerida = tx && tx.es_recurrente ? cuentaSugerida(tx) : null;
+  $("#abono-cuenta").innerHTML = opcionesCuentas(sugerida || "");
   establecerMonto($("#abono-monto"), total - pagado > 0 ? total - pagado : "");
   $("#abono-interes").value = "";
   abrirModal("modal-abono");

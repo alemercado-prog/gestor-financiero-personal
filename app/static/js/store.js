@@ -40,6 +40,14 @@ export async function recargarCatalogos() {
   emitir("catalogos");
 }
 
+/* Aplica a state.cuentas los saldos devueltos por una edición ([{id_cuenta, saldo_actual}]). */
+export function aplicarSaldos(saldos) {
+  for (const s of saldos || []) {
+    const cuenta = state.cuentas.find((c) => c.id_cuenta === s.id_cuenta);
+    if (cuenta) cuenta.saldo_actual = s.saldo_actual;
+  }
+}
+
 /* ------------------------------ Derivados -------------------------------- */
 export function monedaDeCuenta(idCuenta) {
   const cuenta = state.cuentas.find((c) => c.id_cuenta === idCuenta);

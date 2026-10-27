@@ -1,33 +1,103 @@
-{# Vista: Pagos recurrentes (suscripciones) #}
+{# Vista: Pagos recurrentes (resumen mensual, alta colapsable y lista por tipo) #}
 <section class="view" id="view-recurrentes">
-  <div class="two-col">
-    <div class="card">
-      <div class="card-header"><h2>Nuevo pago recurrente</h2></div>
-      <div class="card-body">
-        <form id="form-recurrente" class="stack" style="gap:14px">
-          <div class="form-grid">
-            <div class="form-field"><label class="label" for="rec-tipo">Tipo</label><select id="rec-tipo" required></select></div>
-            <div class="form-field"><label class="label" for="rec-categoria">Categoría</label><select id="rec-categoria" required></select></div>
-            <div class="form-field"><label class="label" for="rec-monto">Monto</label><input id="rec-monto" type="text" inputmode="decimal" class="input-dinero" placeholder="0" autocomplete="off" required></div>
-            <div class="form-field"><label class="label" for="rec-frecuencia">Frecuencia</label><select id="rec-frecuencia" required></select></div>
-            <div class="form-field"><label class="label" for="rec-vencimiento">Primer vencimiento</label><input id="rec-vencimiento" type="date" required></div>
-            <div class="form-field"><label class="label" for="rec-descripcion">Descripción</label><input id="rec-descripcion" maxlength="255" placeholder="Ej. Netflix"></div>
+  <div class="rec">
+
+    {# ------------------------------ Resumen superior ------------------------------ #}
+    <div class="rec-resumen">
+      <div class="kpis rec-kpis" id="rec-kpis" role="group" aria-label="Resumen mensual estimado" aria-live="polite"></div>
+      <p class="rec-proximo hidden" id="rec-proximo" aria-live="polite"></p>
+    </div>
+
+    {# ----------------------------- Nuevo pago recurrente ----------------------------- #}
+    <div class="card rec-nuevo">
+      <div class="card-header">
+        <h2 id="rec-nuevo-titulo">Nuevo pago recurrente</h2>
+        <button type="button" class="btn btn-sm btn-ghost rec-toggle" id="rec-toggle" aria-expanded="true" aria-controls="rec-panel">
+          <span id="rec-toggle-texto">Ocultar</span><i data-lucide="chevron-up" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="card-body" id="rec-panel" role="region" aria-labelledby="rec-nuevo-titulo">
+        <div class="mov-aviso hidden" id="rec-aviso" role="status"></div>
+
+        <form id="form-recurrente" class="rec-form" novalidate autocomplete="off">
+          <div class="form-field">
+            <span class="label" id="rec-tipo-etiqueta">Tipo</span>
+            <div class="seg-tipo rec-seg" id="rec-tipo" role="radiogroup" aria-labelledby="rec-tipo-etiqueta"></div>
           </div>
-          <button type="submit" class="btn btn-primary btn-block">Programar recurrencia</button>
+
+          <fieldset class="rec-campos" id="rec-campos">
+            <div class="form-field">
+              <label class="label" for="rec-categoria">Categoría</label>
+              <select id="rec-categoria" required aria-describedby="err-rec-categoria"></select>
+              <p class="campo-error" id="err-rec-categoria" role="alert"></p>
+            </div>
+
+            <div class="form-field">
+              <label class="label" for="rec-cuenta" id="rec-cuenta-etiqueta">Cuenta desde la que se paga</label>
+              <select id="rec-cuenta" required aria-describedby="rec-cuenta-ayuda err-rec-cuenta"></select>
+              <p class="rec-ayuda" id="rec-cuenta-ayuda">Define la moneda y se sugiere al registrar el pago.</p>
+              <p class="campo-error" id="err-rec-cuenta" role="alert"></p>
+            </div>
+
+            <div class="form-field">
+              <label class="label" for="rec-monto">Monto</label>
+              <div class="mov-monto-grupo">
+                <span class="mov-moneda hidden" id="rec-moneda" aria-hidden="true"></span>
+                <input id="rec-monto" type="text" inputmode="decimal" class="input-dinero" placeholder="0" autocomplete="off" required aria-describedby="err-rec-monto">
+              </div>
+              <p class="campo-error" id="err-rec-monto" role="alert"></p>
+            </div>
+
+            <div class="form-field">
+              <label class="label" for="rec-frecuencia">Frecuencia</label>
+              <select id="rec-frecuencia" required></select>
+            </div>
+
+            <div class="form-field">
+              <label class="label" for="rec-vencimiento">Primer vencimiento</label>
+              <input id="rec-vencimiento" type="date" required aria-describedby="rec-vencimiento-ayuda err-rec-vencimiento">
+              <p class="rec-ayuda" id="rec-vencimiento-ayuda" aria-live="polite"></p>
+              <p class="campo-error" id="err-rec-vencimiento" role="alert"></p>
+            </div>
+
+            <div class="form-field">
+              <label class="label" for="rec-descripcion">Descripción <span class="muted">(opcional)</span></label>
+              <input id="rec-descripcion" maxlength="255" placeholder="Ej. Netflix">
+            </div>
+
+            <p class="tr-resumen rec-vista-previa hidden rec-ancho" id="rec-preview" aria-live="polite"></p>
+
+            <div class="rec-envio rec-ancho">
+              <button type="submit" id="btn-programar" class="btn btn-primary">Programar recurrencia</button>
+              <span class="small rec-estado" id="rec-estado" role="status"></span>
+            </div>
+          </fieldset>
         </form>
       </div>
     </div>
 
-    <div class="card">
-      <div class="card-header"><h2>Recurrencias activas</h2></div>
-      <div class="card-body">
-        <div class="table-wrap">
-          <table class="table">
-            <thead><tr><th>Descripción</th><th>Categoría</th><th class="right">Monto</th><th>Frecuencia</th><th>Vencimiento</th><th class="right">Acción</th></tr></thead>
-            <tbody id="tabla-recurrentes"></tbody>
-          </table>
+    {# ----------------------------- Recurrencias activas ------------------------------ #}
+    <div class="card rec-lista">
+      <div class="card-header">
+        <h2>Recurrencias activas</h2>
+        <span class="small muted" id="rec-total" aria-live="polite"></span>
+      </div>
+      <div class="rec-tabs-fila">
+        <div class="tabs rec-tabs" role="tablist" aria-label="Tipo de recurrencia">
+          <button type="button" class="tab active" role="tab" id="rec-tab-gasto" data-rec-tab="gasto" aria-selected="true" aria-controls="rec-tabpanel">Gastos <span class="rec-n" id="rec-n-gasto">0</span></button>
+          <button type="button" class="tab" role="tab" id="rec-tab-ingreso" data-rec-tab="ingreso" aria-selected="false" aria-controls="rec-tabpanel" tabindex="-1">Ingresos <span class="rec-n" id="rec-n-ingreso">0</span></button>
         </div>
       </div>
+      <div class="rec-tabla" id="rec-tabpanel" role="tabpanel" aria-labelledby="rec-tab-gasto">
+        <table class="table tabla-rec" id="tabla-rec" aria-label="Recurrencias activas">
+          <thead><tr>
+            <th scope="col">Descripción</th><th scope="col">Frecuencia</th><th scope="col">Vencimiento</th>
+            <th scope="col" class="right">Monto</th><th scope="col" class="right">Acción</th>
+          </tr></thead>
+          <tbody id="tabla-recurrentes" aria-live="polite"></tbody>
+        </table>
+      </div>
     </div>
+
   </div>
 </section>
