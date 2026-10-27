@@ -142,3 +142,77 @@ class TransaccionOut(BaseModel):
     tipo_movimiento: Optional[TipoMovimientoOut] = None
     categoria: Optional[CategoriaResumen] = None
     detalles: list[DetalleTransaccionOut] = Field(default_factory=list)
+
+
+# --------------------------------------------------------------------------- #
+# Edición de transacciones y transferencias
+# --------------------------------------------------------------------------- #
+class TransaccionUpdate(BaseModel):
+    """Edición parcial: solo se aplican los campos enviados (``model_fields_set``).
+
+    ``detalles`` reemplaza el conjunto completo de partes (atómico). Para borrar
+    ``fecha_vencimiento`` o ``descripcion`` se envía el campo con ``null``.
+    """
+
+    id_categoria: Optional[int] = Field(default=None, gt=0)
+    id_tipo_movimiento: Optional[int] = Field(default=None, gt=0)
+    monto_total: Optional[Decimal] = Field(default=None, gt=0, max_digits=15, decimal_places=2)
+    descripcion: Optional[str] = Field(default=None, max_length=255)
+    fecha_movimiento: Optional[datetime] = None
+    fecha_vencimiento: Optional[date] = None
+    detalles: Optional[list[DetalleTransaccionCreate]] = Field(default=None, min_length=1)
+
+    @model_validator(mode="after")
+    def _algo_que_cambiar(self) -> "TransaccionUpdate":
+        if not self.model_fields_set:
+            raise ValueError("Envía al menos un campo para modificar.")
+        for campo in ("id_categoria", "id_tipo_movimiento", "monto_total", "detalles"):
+            if campo in self.model_fields_set and getattr(self, campo) is None:
+                raise ValueError(f"'{campo}' no admite null.")
+        return self
+
+
+class TransferenciaUpdate(BaseModel):
+    """Edición parcial de una transferencia o pago de tarjeta."""
+
+    id_cuenta_origen: Optional[int] = Field(default=None, gt=0)
+    id_cuenta_destino: Optional[int] = Field(default=None, gt=0)
+    monto: Optional[Decimal] = Field(default=None, gt=0, max_digits=15, decimal_places=2)
+    descripcion: Optional[str] = Field(default=None, max_length=255)
+    fecha_movimiento: Optional[datetime] = None
+
+    @model_validator(mode="after")
+    def _algo_que_cambiar(self) -> "TransferenciaUpdate":
+        if not self.model_fields_set:
+            raise ValueError("Envía al menos un campo para modificar.")
+        for campo in ("id_cuenta_origen", "id_cuenta_destino", "monto"):
+            if campo in self.model_fields_set and getattr(self, campo) is None:
+                raise ValueError(f"'{campo}' no admite null.")
+        return self
+
+
+class SaldoAfectado(BaseModel):
+    """Saldo de una cuenta antes y después de la edición (solo las que cambiaron)."""
+
+    id_cuenta: int
+    nombre: str
+    saldo_anterior: Decimal
+    saldo_actual: Decimal
+
+
+class TransaccionActualizadaOut(BaseModel):
+    transaccion: TransaccionOut
+    saldos: list[SaldoAfectado] = Field(default_factory=list)
+
+
+class EdicionInfo(BaseModel):
+    """Qué se puede editar hoy de una transacción/transferencia.
+
+    ``campos`` usa los nombres de los payloads ``TransaccionUpdate`` /
+    ``TransferenciaUpdate``. ``motivo`` es un texto listo para mostrar cuando hay
+    campos bloqueados (None si se puede editar todo).
+    """
+
+    transaccion: TransaccionOut
+    campos: list[str]
+    motivo: Optional[str] = None

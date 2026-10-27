@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
 from sqlalchemy import func, select
@@ -12,6 +12,7 @@ from sqlalchemy.orm import selectinload
 from app.models import (
     Categoria,
     Cuenta,
+    CuentaCredito,
     DetalleTransaccion,
     FrecuenciaRecurrencia,
     TipoMovimiento,
@@ -20,8 +21,13 @@ from app.models import (
 from app.models.enums import EstadoTransaccion, RolDetalle, TipoCategoria, TipoCuenta
 from app.schemas.transaccion import (
     AbonoCreate,
+    EdicionInfo,
     PagoTarjetaCreate,
+    SaldoAfectado,
+    TransaccionActualizadaOut,
     TransaccionCreate,
+    TransaccionOut,
+    TransaccionUpdate,
     TransferenciaCreate,
 )
 
@@ -95,6 +101,18 @@ class MonedaDistintaError(TransaccionServiceError):
 
 class TarjetaInvalidaError(TransaccionServiceError):
     """La cuenta indicada no es una tarjeta de crédito."""
+
+
+class SaldoInsuficienteError(TransaccionServiceError):
+    """La edición dejaría una cuenta sin fondos suficientes."""
+
+
+class EdicionBloqueadaError(TransaccionServiceError):
+    """La edición pide cambiar campos que las reglas de integridad bloquean."""
+
+
+class TransaccionTipoInvalidaError(TransaccionServiceError):
+    """La transacción no corresponde a este endpoint (p. ej. transferencia vs. movimiento)."""
 
 
 # --------------------------------------------------------------------------- #
@@ -497,6 +515,7 @@ async def listar_transacciones(
     es_recurrente: bool | None = None,
     skip: int = 0,
     limit: int = 100,
+    incluir_subcategorias: bool = False,
 ) -> list[Transaccion]:
     """Lista las transacciones del usuario aplicando filtros opcionales."""
     stmt = _transaccion_query().where(Transaccion.id_usuario == id_usuario)
@@ -509,7 +528,22 @@ async def listar_transacciones(
         stmt = stmt.where(fecha_efectiva <= datetime.combine(fecha_hasta, time.max))
 
     if id_categoria is not None:
-        stmt = stmt.where(Transaccion.id_categoria == id_categoria)
+        ids = [id_categoria]
+        if incluir_subcategorias:
+            # Recorre el árbol de categorías del usuario (padre -> hijas -> nietas...).
+            filas = (await session.execute(
+                select(Categoria.id_categoria, Categoria.id_categoria_padre).where(
+                    Categoria.id_usuario == id_usuario
+                )
+            )).all()
+            pendientes = [id_categoria]
+            while pendientes:
+                actual = pendientes.pop()
+                for i, padre in filas:
+                    if padre == actual and i not in ids:
+                        ids.append(i)
+                        pendientes.append(i)
+        stmt = stmt.where(Transaccion.id_categoria.in_(ids))
     if id_cuenta is not None:
         stmt = stmt.where(
             Transaccion.detalles.any(DetalleTransaccion.id_cuenta == id_cuenta)
@@ -523,3 +557,281 @@ async def listar_transacciones(
         stmt.order_by(Transaccion.id_transaccion.desc()).offset(skip).limit(limit)
     )
     return list((await session.scalars(stmt)).all())
+
+
+# --------------------------------------------------------------------------- #
+# Edición de movimientos (ingreso/gasto)
+# --------------------------------------------------------------------------- #
+_CAMPOS_EDITABLES = (
+    "descripcion",
+    "id_categoria",
+    "fecha_movimiento",
+    "fecha_vencimiento",
+    "id_tipo_movimiento",
+    "monto_total",
+    "detalles",
+)
+_CAMPOS_BASICOS = ("descripcion", "id_categoria")
+_CAMPOS_SIN_FINANZAS = ("descripcion", "id_categoria", "fecha_movimiento", "fecha_vencimiento")
+_TOLERANCIA_ABONO = timedelta(seconds=2)
+
+
+def _hay_abonos(t: Transaccion) -> bool:
+    fechas = [d.fecha_pago for d in t.detalles if d.fecha_pago is not None]
+    if len(fechas) > 1 and (max(fechas) - min(fechas)) > _TOLERANCIA_ABONO:
+        return True
+    if (
+        t.estado in (EstadoTransaccion.completado, EstadoTransaccion.pago_parcial)
+        and t.fecha_creacion is not None
+    ):
+        return any(f > t.fecha_creacion + _TOLERANCIA_ABONO for f in fechas)
+    return False
+
+
+def _calcular_permitidos(
+    t: Transaccion, tiene_hijas: bool, cuentas: dict[int, Cuenta]
+) -> tuple[list[str], str | None]:
+    """Devuelve los campos editables y el motivo del bloqueo (None si todo es editable)."""
+    if t.estado == EstadoTransaccion.cancelado:
+        return list(_CAMPOS_BASICOS), (
+            "Está cancelada, solo puedes editar descripción y categoría."
+        )
+    if any(not cuentas[d.id_cuenta].activa for d in t.detalles if d.id_cuenta in cuentas):
+        return list(_CAMPOS_BASICOS), (
+            "Usa una cuenta desactivada, solo puedes editar descripción y categoría."
+        )
+    motivo = None
+    if t.estado == EstadoTransaccion.pago_parcial:
+        motivo = "Tiene pagos parciales, solo puedes editar descripción, categoría y fecha."
+    elif (t.monto_interes or CERO) > CERO:
+        motivo = "Tiene intereses registrados, solo puedes editar descripción, categoría y fecha."
+    elif _hay_abonos(t):
+        motivo = "Tiene abonos asociados, solo puedes editar descripción, categoría y fecha."
+    elif tiene_hijas:
+        motivo = (
+            "Tiene cashback o reintegros asociados, solo puedes editar descripción, "
+            "categoría y fecha."
+        )
+    if motivo:
+        return list(_CAMPOS_SIN_FINANZAS), motivo
+    return list(_CAMPOS_EDITABLES), None
+
+
+async def _tiene_hijas(session: AsyncSession, id_transaccion: int) -> bool:
+    return bool(
+        await session.scalar(
+            select(Transaccion.id_transaccion)
+            .where(Transaccion.id_transaccion_padre == id_transaccion)
+            .limit(1)
+        )
+    )
+
+
+async def _cuentas_por_id(
+    session: AsyncSession, id_usuario: int, ids: set[int], bloquear: bool = False
+) -> dict[int, Cuenta]:
+    if not ids:
+        return {}
+    stmt = (
+        select(Cuenta)
+        .where(Cuenta.id_cuenta.in_(sorted(ids)), Cuenta.id_usuario == id_usuario)
+        .order_by(Cuenta.id_cuenta)
+    )
+    if bloquear:
+        stmt = stmt.with_for_update()
+    return {c.id_cuenta: c for c in (await session.scalars(stmt)).all()}
+
+
+async def _cargar_transaccion_edicion(
+    session: AsyncSession, id_usuario: int, id_transaccion: int, bloquear: bool = False
+) -> Transaccion:
+    stmt = _transaccion_query().where(
+        Transaccion.id_transaccion == id_transaccion,
+        Transaccion.id_usuario == id_usuario,
+    )
+    stmt = stmt.execution_options(populate_existing=True)
+    if bloquear:
+        stmt = stmt.with_for_update(of=Transaccion)
+    t = await session.scalar(stmt)
+    if t is None:
+        raise TransaccionNoEncontradaError(id_transaccion)
+    if t.tipo_movimiento.nombre not in (
+        TipoCategoria.ingreso.value,
+        TipoCategoria.gasto.value,
+    ):
+        raise TransaccionTipoInvalidaError("Las transferencias se editan en /transferencias")
+    return t
+
+
+async def get_edicion_info(
+    session: AsyncSession, id_usuario: int, id_transaccion: int
+) -> EdicionInfo:
+    """Indica qué campos de la transacción se pueden editar hoy y por qué no el resto."""
+    t = await _cargar_transaccion_edicion(session, id_usuario, id_transaccion)
+    cuentas = await _cuentas_por_id(session, id_usuario, {d.id_cuenta for d in t.detalles})
+    campos, motivo = _calcular_permitidos(t, await _tiene_hijas(session, t.id_transaccion), cuentas)
+    return EdicionInfo(
+        transaccion=TransaccionOut.model_validate(t), campos=campos, motivo=motivo
+    )
+
+
+def _violacion_saldo(cuenta: Cuenta, limite: Decimal | None, antes: Decimal) -> bool:
+    despues = cuenta.saldo_actual if cuenta.saldo_actual is not None else CERO
+    if despues >= antes:
+        return False
+    if limite is not None:
+        return despues < -limite
+    return despues < CERO
+
+
+async def actualizar_transaccion(
+    session: AsyncSession, id_usuario: int, id_transaccion: int, data: TransaccionUpdate
+) -> TransaccionActualizadaOut:
+    """Edita un movimiento reajustando saldos de forma atómica (rollback ante error)."""
+    try:
+        return await _actualizar_transaccion(session, id_usuario, id_transaccion, data)
+    except BaseException:
+        await session.rollback()
+        raise
+
+
+async def _actualizar_transaccion(
+    session: AsyncSession, id_usuario: int, id_transaccion: int, data: TransaccionUpdate
+) -> TransaccionActualizadaOut:
+    t = await _cargar_transaccion_edicion(session, id_usuario, id_transaccion, bloquear=True)
+    enviados = set(data.model_fields_set)
+
+    ids_viejos = {d.id_cuenta for d in t.detalles}
+    ids_nuevos = {d.id_cuenta for d in data.detalles} if data.detalles else set()
+    cuentas = await _cuentas_por_id(session, id_usuario, ids_viejos | ids_nuevos, bloquear=True)
+    if ids_nuevos - set(cuentas):
+        raise CuentaNoEncontradaError(sorted(ids_nuevos - set(cuentas)))
+    saldos_antes = {
+        i: (c.saldo_actual if c.saldo_actual is not None else CERO) for i, c in cuentas.items()
+    }
+
+    permitidos, motivo = _calcular_permitidos(
+        t, await _tiene_hijas(session, t.id_transaccion), cuentas
+    )
+
+    tipo_actual = t.tipo_movimiento
+    # Ignora campos financieros enviados sin cambios reales.
+    if "id_tipo_movimiento" in enviados and data.id_tipo_movimiento == t.id_tipo_movimiento:
+        enviados.discard("id_tipo_movimiento")
+    if "monto_total" in enviados and _q(data.monto_total) == _q(t.monto_total):
+        enviados.discard("monto_total")
+    if "detalles" in enviados:
+        actuales = sorted((d.id_cuenta, _q(d.monto_parcial)) for d in t.detalles)
+        pedidos = sorted((d.id_cuenta, _q(d.monto_parcial)) for d in data.detalles)
+        if actuales == pedidos:
+            enviados.discard("detalles")
+
+    if enviados - set(permitidos):
+        raise EdicionBloqueadaError(motivo or "No se pueden editar esos campos.")
+
+    tipo_nuevo = tipo_actual
+    if "id_tipo_movimiento" in enviados:
+        tipo_nuevo = await _obtener_tipo_movimiento(session, data.id_tipo_movimiento)
+        if tipo_nuevo.nombre not in (TipoCategoria.ingreso.value, TipoCategoria.gasto.value):
+            raise TransaccionTipoInvalidaError(
+                "Para registrar una transferencia usa /transferencias."
+            )
+
+    categoria = t.categoria
+    if "id_categoria" in enviados:
+        categoria = await _obtener_categoria(session, id_usuario, data.id_categoria)
+    if categoria is not None and (
+        "id_categoria" in enviados
+        or tipo_nuevo.id_tipo_movimiento != tipo_actual.id_tipo_movimiento
+    ):
+        if categoria.tipo.value != tipo_nuevo.nombre:
+            raise CategoriaTipoIncompatibleError(
+                f"La categoría es de tipo '{categoria.tipo.value}' pero el tipo de "
+                f"movimiento es '{tipo_nuevo.nombre}'."
+            )
+
+    monto_nuevo = _q(data.monto_total) if "monto_total" in enviados else t.monto_total
+    financiero = bool(enviados & {"id_tipo_movimiento", "monto_total", "detalles"})
+    if financiero and t.detalles:
+        if "detalles" in enviados:
+            nuevos = [(d.id_cuenta, _q(d.monto_parcial), d.fecha_pago) for d in data.detalles]
+        elif "monto_total" in enviados:
+            if len(t.detalles) != 1:
+                raise MontosInvalidosError(
+                    "El movimiento está dividido entre varias cuentas: envía las partes "
+                    "('detalles') que sumen el nuevo monto."
+                )
+            unico = t.detalles[0]
+            nuevos = [(unico.id_cuenta, monto_nuevo, unico.fecha_pago)]
+        else:
+            nuevos = [(d.id_cuenta, _q(d.monto_parcial), d.fecha_pago) for d in t.detalles]
+
+        if sum((n[1] for n in nuevos), CERO) != _q(monto_nuevo):
+            raise MontosInvalidosError("La suma de las partes debe ser igual al monto total.")
+        if any(n[1] <= CERO for n in nuevos):
+            raise MontosInvalidosError("Cada parte debe ser mayor a 0.")
+        if any(not cuentas[i].activa for i in ids_nuevos):
+            raise CuentaInactivaError(sorted(ids_nuevos))
+
+        for d in t.detalles:
+            _aplicar_saldo(cuentas[d.id_cuenta], d.monto_parcial, -tipo_actual.factor_multiplicador)
+        fecha_base = min(
+            (d.fecha_pago for d in t.detalles if d.fecha_pago is not None), default=None
+        ) or datetime.now()
+        t.detalles.clear()
+        await session.flush()
+        for id_cuenta, monto, fecha in nuevos:
+            t.detalles.append(
+                DetalleTransaccion(
+                    id_cuenta=id_cuenta, monto_parcial=monto, fecha_pago=fecha or fecha_base
+                )
+            )
+            _aplicar_saldo(cuentas[id_cuenta], monto, tipo_nuevo.factor_multiplicador)
+    elif financiero and "detalles" in enviados:
+        raise MontosInvalidosError("No se pueden agregar pagos desde la edición; usa un abono.")
+
+    if "id_tipo_movimiento" in enviados:
+        t.id_tipo_movimiento = tipo_nuevo.id_tipo_movimiento
+    if "monto_total" in enviados:
+        t.monto_total = monto_nuevo
+    if "id_categoria" in enviados:
+        t.id_categoria = categoria.id_categoria
+    if "descripcion" in enviados:
+        texto = (data.descripcion or "").strip()
+        t.descripcion = texto or None
+    if "fecha_movimiento" in enviados:
+        t.fecha_movimiento = data.fecha_movimiento
+    if "fecha_vencimiento" in enviados:
+        t.fecha_vencimiento = data.fecha_vencimiento
+
+    cambiadas = [
+        c for i, c in cuentas.items() if (c.saldo_actual or CERO) != saldos_antes[i]
+    ]
+    if cambiadas:
+        filas = await session.execute(
+            select(CuentaCredito.id_cuenta, CuentaCredito.limite_credito).where(
+                CuentaCredito.id_cuenta.in_([c.id_cuenta for c in cambiadas])
+            )
+        )
+        limites = {i: lim for i, lim in filas.all()}
+        for c in cambiadas:
+            limite = limites.get(c.id_cuenta) if c.tipo_cuenta == TipoCuenta.credito else None
+            if _violacion_saldo(c, limite, saldos_antes[c.id_cuenta]):
+                raise SaldoInsuficienteError(
+                    f"La cuenta '{c.nombre}' no tiene saldo suficiente para este cambio."
+                )
+
+    saldos = [
+        SaldoAfectado(
+            id_cuenta=c.id_cuenta,
+            nombre=c.nombre,
+            saldo_anterior=saldos_antes[c.id_cuenta],
+            saldo_actual=c.saldo_actual,
+        )
+        for c in cambiadas
+    ]
+    await session.commit()
+    fresca = await _cargar_transaccion_edicion(session, id_usuario, id_transaccion)
+    return TransaccionActualizadaOut(
+        transaccion=TransaccionOut.model_validate(fresca), saldos=saldos
+    )
