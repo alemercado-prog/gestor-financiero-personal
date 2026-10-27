@@ -17,22 +17,6 @@
   </div>
 </div>
 
-<div id="modal-pago" class="modal-backdrop hidden">
-  <div class="card modal">
-    <div class="card-header"><h2>Pagar tarjeta</h2><button id="btn-cerrar-pago" type="button" class="btn btn-icon btn-ghost" aria-label="Cerrar"><i data-lucide="x"></i></button></div>
-    <div class="card-body">
-      <p class="small muted" id="pago-info"></p>
-      <form id="form-pago" class="stack" style="gap:12px;margin-top:12px">
-        <input type="hidden" id="pago-tarjeta">
-        <div class="form-field"><label class="label" for="pago-origen">Cuenta origen</label><select id="pago-origen" required></select></div>
-        <div class="form-field"><label class="label" for="pago-monto">Monto a pagar</label><input id="pago-monto" type="text" inputmode="decimal" class="input-dinero" placeholder="0" autocomplete="off" required></div>
-        <div class="form-field"><label class="label" for="pago-descripcion">Descripción</label><input id="pago-descripcion" maxlength="255" placeholder="Opcional"></div>
-        <button id="btn-guardar-pago" type="submit" class="btn btn-primary btn-block">Pagar</button>
-      </form>
-    </div>
-  </div>
-</div>
-
 <div id="modal-cuenta" class="modal-backdrop hidden">
   <div class="card modal">
     <div class="card-header"><h2>Editar cuenta</h2><button id="btn-cerrar-cuenta" type="button" class="btn btn-icon btn-ghost" aria-label="Cerrar"><i data-lucide="x"></i></button></div>

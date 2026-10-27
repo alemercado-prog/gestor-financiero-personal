@@ -1,0 +1,82 @@
+/* ==========================================================================
+   tarjetas.css — Pantalla Tarjetas de crédito
+   Reutiliza .card, .badge, .btn, .sk y los colores de monto de movimientos.css.
+   Solo usa las variables de base.css.
+   ========================================================================== */
+
+/* ------------------------------ Resumen superior --------------------------- */
+.tj-resumen { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: var(--sp-4); }
+.tj-resumen:empty { display: none; }
+.tj-metrica {
+  display: grid; align-content: start; gap: 4px; padding: var(--sp-4);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.tj-metrica h3 { font-size: var(--text-sm); font-weight: 500; color: var(--muted); }
+.tj-monto { font-size: var(--text-lg); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tj-alerta, .tj-alerta strong { color: var(--danger); font-weight: 600; }
+
+/* --------------------------------- Grilla ---------------------------------- */
+.tj-grid { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-items: start; }
+.tj-tarjeta { display: grid; gap: var(--sp-4); padding: var(--sp-5); min-width: 0; align-content: start; }
+.tj-estado { grid-column: 1 / -1; display: grid; gap: var(--sp-3); justify-items: center; }
+.tj-estado p { color: var(--text); font-weight: 500; margin: 0; }
+.tj-sk-grande { height: 30px; width: 70%; }
+
+.tj-cab { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--sp-2); }
+.tj-cab h3 { font-size: var(--text-md); overflow-wrap: anywhere; }
+.tj-badges { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
+
+.tj-deuda { display: grid; gap: 2px; }
+.tj-etiqueta { font-size: var(--text-sm); color: var(--muted); }
+.tj-deuda-valor { font-size: var(--text-xl); font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tj-deuda-valor.con-deuda { color: var(--danger); }
+
+/* Barra de uso del límite: verde / ámbar / rojo según el nivel (el porcentaje también va en texto). */
+.tj-uso { display: grid; gap: 6px; }
+.tj-barra { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.tj-barra-relleno { display: block; height: 100%; border-radius: 999px; transition: width .3s var(--ease); }
+.tj-barra-relleno.bajo { background: var(--success); }
+.tj-barra-relleno.medio { background: var(--warning); }
+.tj-barra-relleno.alto { background: var(--danger); }
+.tj-uso-pct { font-size: var(--text-xs); font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.tj-par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); margin: 0; }
+.tj-par dt, .tj-filas dt { font-size: var(--text-sm); color: var(--muted); }
+.tj-par dd { margin: 2px 0 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Período actual: etiqueta a la izquierda, valor a la derecha sin partirse en dos líneas. */
+.tj-periodo { display: grid; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); background: var(--surface-2); border-radius: var(--radius-sm); }
+.tj-periodo h4 { font-size: var(--text-sm); font-weight: 600; }
+.tj-periodo h4 .muted { font-weight: 400; }
+.tj-filas { display: grid; gap: 6px; margin: 0; }
+.tj-filas > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); }
+.tj-filas dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+
+.tj-fechas { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); color: var(--muted); }
+.tj-fechas strong { color: var(--text); font-weight: 600; }
+
+.tj-acciones { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.tj-acciones .btn { flex: 1 1 140px; text-decoration: none; }
+
+/* ------------------------- Panel lateral de movimientos -------------------- */
+.tj-fondo { position: fixed; inset: 0; z-index: 60; background: oklch(22% 0.035 275 / .5); display: flex; justify-content: flex-end; }
+.tj-panel {
+  display: flex; flex-direction: column; width: min(100%, 460px); height: 100%;
+  background: var(--surface); box-shadow: var(--shadow-lg); animation: tj-entra .22s var(--ease);
+}
+@keyframes tj-entra { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .tj-panel { animation: none; } .tj-barra-relleno { transition: none; } }
+.tj-panel-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-4); border-bottom: 1px solid var(--border); }
+.tj-panel-cab h2 { font-size: var(--text-md); overflow-wrap: anywhere; }
+.tj-panel-filtro { padding: var(--sp-3) var(--sp-4) 0; }
+.tj-panel-total { margin: 0; padding: var(--sp-3) var(--sp-4); font-size: var(--text-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+.tj-panel-total strong { color: var(--text); }
+.tj-panel-cuerpo { flex: 1; overflow-y: auto; padding: 0 var(--sp-4) var(--sp-4); }
+
+.tj-movs { margin: 0; padding: 0; list-style: none; }
+.tj-mov { display: grid; gap: 4px; padding: var(--sp-3) 0; border-bottom: 1px solid var(--border); }
+.tj-mov-linea { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.tj-mov-desc { font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+.tj-mov-monto { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tj-mov-badges { display: inline-flex; gap: var(--sp-1); flex-wrap: wrap; }
+.tj-mov .btn-sm { padding: 3px 9px; }
