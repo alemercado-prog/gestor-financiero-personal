@@ -2,8 +2,33 @@
 <section class="view" id="view-categorias">
   <div class="two-col">
     <div class="card">
-      <div class="card-header"><h2>Árbol de categorías</h2></div>
-      <div class="card-body"><div class="accounts-grid" id="categorias-arbol"></div></div>
+      <div class="card-header">
+        <h2>Árbol de categorías</h2>
+        <div class="arb-masivos">
+          <button type="button" class="btn btn-sm btn-ghost" id="btn-arb-expandir">Expandir todo</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btn-arb-colapsar">Colapsar todo</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="arb-barra">
+          <div class="arb-tabs" role="tablist" aria-label="Tipo de categoría" id="arb-tabs">
+            <button type="button" role="tab" class="arb-tab" id="tab-gasto" data-arb-tipo="gasto" aria-controls="categorias-arbol" aria-selected="true">Gastos <span class="arb-n" id="n-gasto"></span></button>
+            <button type="button" role="tab" class="arb-tab" id="tab-ingreso" data-arb-tipo="ingreso" aria-controls="categorias-arbol" aria-selected="false" tabindex="-1">Ingresos <span class="arb-n" id="n-ingreso"></span></button>
+          </div>
+          <div class="arb-buscar">
+            <label class="visually-hidden" for="arb-buscar">Buscar categoría por nombre</label>
+            <input type="search" id="arb-buscar" placeholder="Buscar categoría…" autocomplete="off" maxlength="50">
+          </div>
+        </div>
+        <div id="categorias-arbol" role="tabpanel" aria-live="polite"></div>
+        <section class="sug" id="categorias-sugeridas" aria-labelledby="sug-titulo">
+          <div class="sug-head">
+            <h3 id="sug-titulo">Sugeridas</h3>
+            <button type="button" class="btn btn-sm btn-ghost" id="btn-sug-todas">Agregar todas las sugeridas</button>
+          </div>
+          <div id="sug-lista"><p class="sug-ayuda">Cargando…</p></div>
+        </section>
+      </div>
     </div>
     <div class="card" style="align-self:start">
       <div class="card-header"><h2>Nueva categoría</h2></div>
