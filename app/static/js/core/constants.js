@@ -15,7 +15,7 @@ export const CLASE_ESTADO = {
 };
 
 export const TITULOS = {
-  resumen: "Resumen",
+  resumen: "Panel",
   movimientos: "Registrar movimiento",
   transferencias: "Transferencias",
   tarjetas: "Tarjetas",

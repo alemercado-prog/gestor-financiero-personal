@@ -1,16 +1,35 @@
-{# Vista: Resumen general #}
+{# Vista: Panel (portada). Gasto rápido + reporte del mes #}
 <section class="view" id="view-resumen">
-  <div class="kpis" id="resumen-kpis"></div>
-  <div class="two-col" style="margin-top:20px">
-    <div class="card">
-      <div class="card-header"><h2>Saldo por moneda</h2></div>
-      <div class="card-body"><div class="bars" id="resumen-monedas"></div></div>
+  <div class="card">
+    <div class="card-header">
+      <h2>Gasto rápido</h2>
+      <span class="small muted">Atajo: <kbd>N</kbd></span>
     </div>
-    <div class="card">
-      <div class="card-header"><h2>Mis cuentas</h2></div>
-      <div class="card-body"><div class="accounts-grid" id="resumen-cuentas"></div></div>
+    <div class="card-body">
+      <form id="form-gasto-rapido" class="gr-form" autocomplete="off">
+        <div class="form-field gr-monto"><label class="label" for="gr-monto">Monto</label><input id="gr-monto" type="text" inputmode="decimal" class="input-dinero" placeholder="0" required></div>
+        <div class="form-field"><label class="label" for="gr-categoria">Categoría</label><select id="gr-categoria" required></select></div>
+        <div class="form-field"><label class="label" for="gr-cuenta">Pagado con</label><select id="gr-cuenta" required></select></div>
+        <div class="form-field gr-desc"><label class="label" for="gr-descripcion">Descripción</label><input id="gr-descripcion" maxlength="255" placeholder="Opcional"></div>
+        <button type="submit" id="btn-gasto-rapido" class="btn btn-primary">Registrar gasto</button>
+      </form>
+      <p class="small muted gr-mas">¿Ingreso, pago dividido o recurrente? Usá <a href="#" id="gr-ir-completo">Registrar movimiento</a>.</p>
     </div>
   </div>
+
+  <div class="kpis" id="resumen-kpis" style="margin-top:20px"></div>
+
+  <div class="two-col" style="margin-top:20px">
+    <div class="card">
+      <div class="card-header"><h2>Ingresos vs gastos</h2><span class="small muted">Este mes</span></div>
+      <div class="card-body"><div class="bars" id="resumen-balance"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h2>Gastos por categoría</h2><span class="small muted">Este mes</span></div>
+      <div class="card-body"><div class="bars" id="resumen-categorias"></div></div>
+    </div>
+  </div>
+
   <div class="card" style="margin-top:20px">
     <div class="card-header"><h2>Últimos movimientos</h2></div>
     <div class="card-body">

@@ -75,6 +75,7 @@ function bindAcciones() {
 
   // Delegación de acciones generadas dinámicamente en las tablas/tarjetas.
   document.addEventListener("click", (e) => {
+    if (e.target.closest("#gr-ir-completo")) { e.preventDefault(); return cambiarVista("movimientos"); }
     const abonar = e.target.closest("[data-abonar]");
     if (abonar) return abonos.abrir(Number(abonar.dataset.abonar));
     const pagar = e.target.closest("[data-pagar]");
@@ -113,7 +114,7 @@ async function init() {
     if (vista && vista.cargar) vista.cargar().catch((err) => mostrarToast(err.message, "error"));
   });
   bindAcciones();
-  await cambiarVista("movimientos");
+  await cambiarVista("resumen");
 }
 
 document.addEventListener("DOMContentLoaded", init);
