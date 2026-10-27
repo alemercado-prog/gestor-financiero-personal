@@ -90,6 +90,7 @@ function bindAcciones() {
 }
 
 async function init() {
+  if (window.lucide) window.lucide.createIcons();
   if (!getToken()) {
     window.location.href = "/";
     return;
