@@ -64,6 +64,7 @@ function calcularRango(clave) {
 }
 
 let rangoActivo = "7d"; // null cuando el usuario edita las fechas a mano
+let incluirSub = false; // el filtro de categoría incluye sus subcategorías (viene de un enlace de Reportes)
 
 function marcarChipsRango() {
   $$(".rango-chip").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.rango === rangoActivo)));
@@ -373,7 +374,7 @@ const textoOpcion = (selector) => {
 function renderChipsActivos() {
   const f = leerFiltros();
   const chips = [];
-  if (f.categoria) chips.push(["categoria", `Categoría: ${textoOpcion("#filtro-categoria")}`]);
+  if (f.categoria) chips.push(["categoria", `Categoría: ${textoOpcion("#filtro-categoria")}${incluirSub ? " (con subcategorías)" : ""}`]);
   if (f.cuenta) chips.push(["cuenta", `Cuenta: ${textoOpcion("#filtro-cuenta")}`]);
   if (f.tipo) chips.push(["tipo", `Tipo: ${etiquetaTipo(textoOpcion("#filtro-tipo"))}`]);
   if (f.recurrente) chips.push(["recurrente", `Recurrente: ${textoOpcion("#filtro-recurrente")}`]);
@@ -398,6 +399,7 @@ function parametros(salto) {
   if (f.desde) p.set("fecha_desde", f.desde);
   if (f.hasta) p.set("fecha_hasta", f.hasta);
   if (f.categoria) p.set("id_categoria", f.categoria);
+  if (f.categoria && incluirSub) p.set("incluir_subcategorias", "true");
   if (f.cuenta) p.set("id_cuenta", f.cuenta);
   if (f.tipo) p.set("id_tipo_movimiento", f.tipo);
   if (f.recurrente) p.set("es_recurrente", f.recurrente);
@@ -591,11 +593,25 @@ export function poblar() {
 
 /* Al entrar a la pantalla el rango vuelve a los últimos 7 días (y la fecha, a "ahora"). */
 export function entrar() {
-  aplicarRango("7d");
+  // Enlace desde Reportes: /dashboard?vista=movimientos&categoria=ID&desde=AAAA-MM-DD&hasta=AAAA-MM-DD[&sub=1]
+  const p = new URLSearchParams(window.location.search);
+  if (p.get("vista") === "movimientos" && (p.get("categoria") || p.get("desde") || p.get("hasta"))) {
+    rangoActivo = null; // fechas a mano: ningún atajo queda activo
+    $("#filtro-desde").value = p.get("desde") || "";
+    $("#filtro-hasta").value = p.get("hasta") || "";
+    marcarChipsRango();
+    const categoria = p.get("categoria") || "";
+    $("#filtro-categoria").value = categoria;
+    if ($("#filtro-categoria").value !== categoria) $("#filtro-categoria").value = "";
+    incluirSub = p.get("sub") === "1" && !!$("#filtro-categoria").value;
+  } else {
+    aplicarRango("7d");
+  }
   $("#mov-fecha").value = ahoraLocal();
 }
 
 function limpiarFiltros() {
+  incluirSub = false;
   ["#filtro-categoria", "#filtro-cuenta", "#filtro-tipo", "#filtro-recurrente"].forEach((id) => { $(id).value = ""; });
   aplicarRango("7d");
   cargar();
@@ -637,6 +653,7 @@ export function bind() {
   });
 
   /* Filtros: se aplican solos al cambiar un campo */
+  $("#filtro-categoria").addEventListener("change", () => { incluirSub = false; }); // elegir a mano vuelve al filtro exacto
   ["#filtro-categoria", "#filtro-cuenta", "#filtro-tipo", "#filtro-recurrente"].forEach((id) => $(id).addEventListener("change", filtrar));
   ["#filtro-desde", "#filtro-hasta"].forEach((id) => $(id).addEventListener("change", () => {
     rangoActivo = null; // fechas a mano: ningún atajo queda activo

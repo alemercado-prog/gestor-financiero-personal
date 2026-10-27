@@ -14,10 +14,10 @@ const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "o
 /* ------------------------------ Fechas ----------------------------------- */
 const pad = (n) => String(n).padStart(2, "0");
 const fechaIso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const hoyLocal = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+export const hoyLocal = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
 const sumarDias = (fecha, dias) => new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate() + dias);
-const diasEntre = (hasta, desde) => Math.round((hasta - desde) / 86400000);
-const fechaCorta = (d) => `${d.getDate()} ${MESES[d.getMonth()]}`;
+export const diasEntre = (hasta, desde) => Math.round((hasta - desde) / 86400000);
+export const fechaCorta = (d) => `${d.getDate()} ${MESES[d.getMonth()]}`;
 
 /* Fecha con ese día de mes (se ajusta en meses más cortos); `mes` puede desbordar el año. */
 function fechaDia(anio, mes, dia) {
@@ -25,7 +25,7 @@ function fechaDia(anio, mes, dia) {
   return new Date(anio, mes, Math.min(dia, ultimo));
 }
 /* Primera fecha >= `desde` que cae en ese día del mes. */
-function proximaFecha(dia, desde) {
+export function proximaFecha(dia, desde) {
   const f = fechaDia(desde.getFullYear(), desde.getMonth(), dia);
   return f < desde ? fechaDia(desde.getFullYear(), desde.getMonth() + 1, dia) : f;
 }
@@ -35,7 +35,7 @@ function fechaAnterior(dia, antes) {
   return f >= antes ? fechaDia(antes.getFullYear(), antes.getMonth() - 1, dia) : f;
 }
 
-function textoDias(dias) {
+export function textoDias(dias) {
   if (dias === 0) return "hoy";
   if (dias === 1) return "mañana";
   if (dias === -1) return "ayer";

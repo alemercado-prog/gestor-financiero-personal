@@ -1,44 +1,102 @@
-{# Vista: Reportes #}
+{# Vista: Reportes (herramienta de decisión) #}
 <section class="view" id="view-reportes">
-  <div class="card">
-    <div class="card-body">
-      <div class="filters">
-        <div class="form-field"><label class="label" for="rep-desde">Desde</label><input id="rep-desde" type="date"></div>
-        <div class="form-field"><label class="label" for="rep-hasta">Hasta</label><input id="rep-hasta" type="date"></div>
-        <div class="form-field"><label class="label" for="rep-tipo">Categorías de</label>
-          <select id="rep-tipo"><option value="gasto">Gastos</option><option value="ingreso">Ingresos</option></select>
-        </div>
-        <div class="inline">
-          <button id="btn-rep-aplicar" type="button" class="btn btn-primary">Aplicar</button>
-          <button id="btn-rep-limpiar" type="button" class="btn btn-ghost">Limpiar</button>
-        </div>
+
+  {# ------------------------------ Filtros globales ------------------------------ #}
+  <div class="rp-filtros" id="rp-filtros">
+    <div class="rp-filtros-fila">
+      <div class="rp-chips" role="group" aria-label="Rango de fechas">
+        <button type="button" class="rango-chip" data-rp-rango="mes" aria-pressed="true">Este mes</button>
+        <button type="button" class="rango-chip" data-rp-rango="mes-pasado" aria-pressed="false">Mes pasado</button>
+        <button type="button" class="rango-chip" data-rp-rango="30d" aria-pressed="false">30 días</button>
+        <button type="button" class="rango-chip" data-rp-rango="3m" aria-pressed="false">3 meses</button>
+        <button type="button" class="rango-chip" data-rp-rango="anio" aria-pressed="false">Este año</button>
+        <button type="button" class="rango-chip" data-rp-rango="custom" aria-pressed="false">Personalizado</button>
       </div>
+      <div class="rp-controles">
+        <div class="form-field rp-campo"><label class="label" for="rp-moneda">Moneda</label><select id="rp-moneda"></select></div>
+        <label class="rp-switch" for="rp-comparar">
+          <input type="checkbox" id="rp-comparar" role="switch" checked>
+          <span class="rp-switch-pista" aria-hidden="true"></span>
+          <span>Comparar con el período anterior</span>
+        </label>
+        <button type="button" class="btn btn-ghost" id="rp-exportar"><i data-lucide="download" aria-hidden="true"></i> Exportar CSV</button>
+      </div>
+    </div>
+    <div class="rp-filtros-fila rp-custom hidden" id="rp-custom">
+      <div class="form-field rp-campo"><label class="label" for="rp-desde">Desde</label><input id="rp-desde" type="date"></div>
+      <div class="form-field rp-campo"><label class="label" for="rp-hasta">Hasta</label><input id="rp-hasta" type="date"></div>
+    </div>
+    <div class="rp-filtros-fila rp-estado">
+      <p class="small muted" id="rp-rango-texto" aria-live="polite"></p>
+      <div class="rp-activo hidden" id="rp-activo"></div>
     </div>
   </div>
 
-  <div class="view-title" style="margin-top:20px"><h2>Ingresos vs gastos</h2></div>
-  <div class="kpis" id="rep-resumen"></div>
+  <div class="rp-layout">
+    {# ---------------------------------- Resumen ---------------------------------- #}
+    <section class="rp-bloque rp-b-kpis" id="rp-b-kpis" aria-labelledby="rp-t-kpis" aria-busy="true">
+      <h2 class="rp-sr" id="rp-t-kpis">Resumen del período</h2>
+      <div class="rp-cuerpo"></div>
+    </section>
 
-  <div class="two-col" style="margin-top:20px">
-    <div class="card">
-      <div class="card-header"><h2>Desglose por categoría</h2></div>
-      <div class="card-body"><div class="bars" id="rep-categorias"></div></div>
-    </div>
-    <div class="card">
-      <div class="card-header"><h2>Consumo por tarjeta</h2></div>
-      <div class="card-body"><div class="bars" id="rep-tarjetas"></div></div>
-    </div>
+    {# --------------------------------- Tendencia --------------------------------- #}
+    <section class="card rp-bloque rp-b-mensual" id="rp-b-mensual" aria-labelledby="rp-t-mensual" aria-busy="true">
+      <div class="card-header"><h2 id="rp-t-mensual">Ingresos vs gastos · últimos 6 meses</h2></div>
+      <div class="card-body rp-cuerpo"></div>
+    </section>
+    <section class="card rp-bloque rp-b-acumulado" id="rp-b-acumulado" aria-labelledby="rp-t-acumulado" aria-busy="true">
+      <div class="card-header"><h2 id="rp-t-acumulado">Gasto acumulado del período</h2></div>
+      <div class="card-body rp-cuerpo"></div>
+    </section>
+
+    {# ------------------------ Desglose por categoría + insights ------------------------ #}
+    <section class="card rp-bloque rp-b-categorias" id="rp-b-categorias" aria-labelledby="rp-t-categorias" aria-busy="true">
+      <div class="card-header rp-cab-categorias">
+        <h2 id="rp-t-categorias">Desglose por categoría</h2>
+        <div class="rp-cab-controles">
+          <div class="rp-segmento" role="group" aria-label="Tipo de movimiento">
+            <button type="button" class="rango-chip" data-rp-tipo="gasto" aria-pressed="true">Gastos</button>
+            <button type="button" class="rango-chip" data-rp-tipo="ingreso" aria-pressed="false">Ingresos</button>
+          </div>
+          <div class="rp-orden" id="rp-orden-campo">
+            <label class="label" for="rp-orden">Ordenar por</label>
+            <select id="rp-orden"><option value="monto">Mayor monto</option><option value="aumento">Mayor aumento</option></select>
+          </div>
+        </div>
+      </div>
+      <div class="card-body rp-cuerpo"></div>
+    </section>
+    <section class="card rp-bloque rp-b-insights" id="rp-b-insights" aria-labelledby="rp-t-insights" aria-busy="true">
+      <div class="card-header"><h2 id="rp-t-insights">Qué podés mejorar</h2></div>
+      <div class="card-body rp-cuerpo"></div>
+    </section>
+
+    {# ----------------------------- Tarjetas y cuentas ----------------------------- #}
+    <section class="card rp-bloque rp-b-tarjetas" id="rp-b-tarjetas" aria-labelledby="rp-t-tarjetas" aria-busy="true">
+      <div class="card-header"><h2 id="rp-t-tarjetas">Tarjetas de crédito</h2></div>
+      <div class="card-body rp-cuerpo"></div>
+    </section>
+    <section class="card rp-bloque rp-b-cuentas" id="rp-b-cuentas" aria-labelledby="rp-t-cuentas" aria-busy="true">
+      <div class="card-header"><h2 id="rp-t-cuentas">Cuentas y patrimonio</h2></div>
+      <div class="card-body rp-cuerpo"></div>
+    </section>
   </div>
 
-  <div class="card" style="margin-top:20px">
-    <div class="card-header"><h2>Saldos por cuenta</h2></div>
-    <div class="card-body">
-      <div class="table-wrap">
-        <table class="table">
-          <thead><tr><th>Cuenta</th><th>Tipo</th><th>Moneda</th><th class="right">Saldo</th><th>Estado</th></tr></thead>
-          <tbody id="rep-saldos"></tbody>
-        </table>
-      </div>
-    </div>
+  {# Panel lateral: movimientos de una categoría #}
+  <div class="tj-fondo hidden" id="rp-fondo">
+    <aside class="tj-panel" id="rp-panel" role="dialog" aria-modal="true" aria-labelledby="rp-panel-titulo">
+      <header class="tj-panel-cab">
+        <div>
+          <h2 id="rp-panel-titulo">Categoría</h2>
+          <p class="small muted" id="rp-panel-sub"></p>
+        </div>
+        <button type="button" class="btn btn-icon btn-ghost" id="rp-panel-cerrar" aria-label="Cerrar panel"><i data-lucide="x" aria-hidden="true"></i></button>
+      </header>
+      <p class="tj-panel-total" id="rp-panel-total" aria-live="polite"></p>
+      <div class="tj-panel-cuerpo" id="rp-panel-cuerpo"></div>
+      <footer class="rp-panel-pie">
+        <button type="button" class="btn btn-primary btn-block" id="rp-panel-link" data-ir-vista="movimientos" data-ir-params="">Ver en Registrar movimiento</button>
+      </footer>
+    </aside>
   </div>
 </section>

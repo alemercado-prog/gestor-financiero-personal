@@ -48,7 +48,7 @@
 .tabla-tr { table-layout: auto; transition: opacity .15s var(--ease); }
 .tabla-tr.recargando { opacity: .55; }
 .tabla-tr th {
-  position: sticky; top: 0; z-index: 2; background: var(--surface);
+  position: sticky; top: var(--topbar-h); z-index: 2; background: var(--surface);
   box-shadow: 0 1px 0 var(--border); border-bottom: 0; white-space: nowrap; padding: 9px 10px;
 }
 .tabla-tr td { padding: 7px 10px; vertical-align: middle; }

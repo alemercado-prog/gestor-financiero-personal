@@ -49,6 +49,8 @@ async function cambiarVista(nombre) {
   cerrarSidebar();
   const vista = VISTAS[nombre];
   if (vista && vista.entrar) vista.entrar();
+  // Los parámetros de la URL (enlaces entre pantallas) ya se consumieron: solo Reportes los conserva.
+  if (nombre !== "reportes" && window.location.search) window.history.replaceState(null, "", window.location.pathname);
   if (vista && vista.cargar) {
     try {
       await vista.cargar();
@@ -78,7 +80,11 @@ function bindAcciones() {
   document.addEventListener("click", (e) => {
     if (e.target.closest("#gr-ir-completo")) { e.preventDefault(); return cambiarVista("movimientos"); }
     const ir = e.target.closest("[data-ir-vista]");
-    if (ir) return cambiarVista(ir.dataset.irVista);
+    if (ir) {
+      // data-ir-params: filtros para la pantalla de destino (p. ej. categoria=3&desde=2026-10-01).
+      if (ir.dataset.irParams) window.history.replaceState(null, "", `${window.location.pathname}?vista=${ir.dataset.irVista}&${ir.dataset.irParams}`);
+      return cambiarVista(ir.dataset.irVista);
+    }
     const abonar = e.target.closest("[data-abonar]");
     if (abonar) return abonos.abrir(Number(abonar.dataset.abonar));
     const pagar = e.target.closest("[data-pagar]");
@@ -135,7 +141,6 @@ async function init() {
     await cambiarVista(vistaInicial);
     const idTarjeta = Number(params.get("tarjeta"));
     if (vistaInicial === "transferencias" && idTarjeta) transferencias.preseleccionarTarjeta(idTarjeta);
-    window.history.replaceState(null, "", window.location.pathname);
   } else {
     await cambiarVista("resumen");
   }
