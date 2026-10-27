@@ -4,6 +4,8 @@ import { apiFetch } from "../core/api.js";
 import { $, $$, mostrarToast } from "../core/ui.js";
 import { escaparHtml, formatearMonto, formatearFechaHora, numero } from "../core/format.js";
 import { valorMonto, establecerMonto } from "../core/money.js";
+import { resaltarFila } from "../core/modal-edicion.js";
+import { abrirEdicionTransferencia } from "./transferencias-edicion.js";
 import {
   state, tarjetasCredito, nombreCuenta, simboloDeCuenta, recargarCatalogos,
 } from "../store.js";
@@ -469,7 +471,7 @@ function filtradas() {
   return todas;
 }
 
-const COLUMNAS = 5;
+const COLUMNAS = 6;
 
 function esqueletoHtml() {
   const fila = `<tr class="sk-fila" aria-hidden="true">${Array.from({ length: COLUMNAS }, () => '<td><span class="sk"></span></td>').join("")}</tr>`;
@@ -510,12 +512,13 @@ function filaHtml(t) {
     ? `${escaparHtml(nombreCuenta(origen.id_cuenta))} <span class="tr-flecha" aria-hidden="true">→</span><span class="tr-sr"> hacia </span> ${escaparHtml(nombreCuenta(destino.id_cuenta))}`
     : "—";
   return `
-    <tr>
+    <tr data-id="${t.id_transaccion}">
       <td class="t-fecha">${escaparHtml(formatearFechaHora(t.fecha_movimiento || t.fecha_creacion))}</td>
       <td class="t-tipo"><span class="badge ${pago ? "badge-info" : "badge-primary"}">${pago ? "Pago de tarjeta" : "Transferencia"}</span></td>
       <td class="t-desc">${escaparHtml(t.descripcion || "—")}</td>
       <td class="t-cuentas">${cuentas}</td>
       <td class="t-monto">${escaparHtml(formatearMonto(t.monto_total, simbolo))}</td>
+      <td class="t-acciones"><button type="button" class="btn btn-icon btn-ghost btn-sm" data-tr-editar="${t.id_transaccion}" aria-label="Editar" title="Editar"><i data-lucide="pencil" aria-hidden="true"></i></button></td>
     </tr>`;
 }
 
@@ -544,10 +547,32 @@ function renderHistorico() {
     return;
   }
   tbody.innerHTML = lista.slice(0, visibles).map(filaHtml).join("");
+  pintarIconos();
   const mas = lista.length > visibles;
   const total = truncado && !$("#trf-tipo").value ? `${MAX_FILAS}+` : String(lista.length);
   $("#tr-total").textContent = `${total} ${lista.length === 1 ? "resultado" : "resultados"}`;
   $("#tr-pie").classList.toggle("hidden", !mas);
+}
+
+/* Reemplaza una fila del histórico con la transacción editada y la resalta. */
+function reemplazarFila(trx) {
+  const i = todas.findIndex((t) => t.id_transaccion === trx.id_transaccion);
+  if (i >= 0) todas[i] = trx;
+  renderHistorico();
+  resaltarFila($(`#tabla-transferencias tr[data-id="${trx.id_transaccion}"]`));
+}
+
+function editarFila(boton) {
+  const id = Number(boton.dataset.trEditar);
+  abrirEdicionTransferencia(id, {
+    abridor: boton,
+    alGuardar: reemplazarFila,
+    alRecargar: cargar,
+    alCerrar: () => {
+      const nuevo = $(`#tabla-transferencias [data-tr-editar="${id}"]`);
+      if (nuevo && !boton.isConnected) nuevo.focus();
+    },
+  });
 }
 
 function limpiarFiltros() {
@@ -600,6 +625,10 @@ export function entrar() {
 
 export function bind() {
   aplicarRango("30d");
+  const encabezado = $("#tabla-tr thead tr");
+  if (encabezado && !encabezado.querySelector(".tr-sr-th")) {
+    encabezado.insertAdjacentHTML("beforeend", '<th scope="col" class="tr-sr-th">Acciones</th>');
+  }
   pintarIconos();
 
   /* Transferencia */
@@ -648,5 +677,7 @@ export function bind() {
     if (rango) { aplicarRango(rango.dataset.trRango); return cargar(); }
     if (e.target.closest("[data-tr-limpiar]")) return limpiarFiltros();
     if (e.target.closest("[data-tr-reintentar]")) return cargar();
+    const editar = e.target.closest("[data-tr-editar]");
+    if (editar) return editarFila(editar);
   });
 }
