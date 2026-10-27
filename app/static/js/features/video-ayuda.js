@@ -1,48 +1,57 @@
 /* Feature: video de ayuda del login ("Olvidé mi contraseña").
-   El iframe se crea al abrir y se quita al cerrar, para que el video se detenga. */
+   El <video> se crea al hacer clic y se quita del DOM al cerrar. */
 
 import { $ } from "../core/ui.js";
 
-// URL del video (se acepta watch, youtu.be, embed o shorts).
-const VIDEO_URL = "https://www.youtube.com/watch?v=xsvZOUnXdWM";
+const VIDEO_SRC = "/static/video/olvide-contrasena.mp4";
 
 let disparador = null;
+let video = null;
 
-/* Extrae el ID de 11 caracteres de las formas habituales de URL de YouTube. */
-function idDeVideo(url) {
-  const m = String(url).match(
-    /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/,
-  );
-  return m ? m[1] : null;
-}
+const estaAbierto = () => !$("#mv-fondo").classList.contains("hidden");
 
 function abrir(evento) {
   evento.preventDefault();
-  const id = idDeVideo(VIDEO_URL);
-  if (!id) {
-    console.warn("video-ayuda: VIDEO_URL no es una URL de YouTube válida.");
-    return;
-  }
   disparador = document.activeElement;
 
-  const marco = document.createElement("iframe");
-  marco.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
-  marco.title = "Video de ayuda";
-  marco.allow = "autoplay; encrypted-media";
-  marco.allowFullscreen = true;
-  marco.referrerPolicy = "strict-origin-when-cross-origin";
-  $("#mv-video").appendChild(marco);
+  video = document.createElement("video");
+  video.src = VIDEO_SRC;
+  video.controls = true;
+  video.playsInline = true;
+  video.preload = "none";
+  video.volume = 0.5;
+  video.setAttribute("aria-label", "Video de ayuda");
+  $("#mv-video").appendChild(video);
 
   $("#mv-fondo").classList.remove("hidden");
   $("#mv-cerrar").focus();
+
+  // play() dentro del clic. Si la política de autoplay lo rechaza (con sonido),
+  // los controles ya están visibles y el usuario lo inicia a mano.
+  const intento = video.play();
+  if (intento && intento.catch) intento.catch(() => {});
 }
 
 function cerrar() {
-  if ($("#mv-fondo").classList.contains("hidden")) return;
-  $("#mv-video").replaceChildren(); // quita el iframe: el video se detiene
+  if (!estaAbierto()) return;
+  if (video) {
+    video.pause();
+    video.currentTime = 0;
+    video.remove();
+    video = null;
+  }
   $("#mv-fondo").classList.add("hidden");
   if (disparador && disparador.focus) disparador.focus();
   disparador = null;
+}
+
+/* Foco atrapado: Tab alterna entre el botón de cerrar y el video. */
+function atraparTab(e) {
+  const orden = [$("#mv-cerrar"), video].filter(Boolean);
+  const i = orden.indexOf(document.activeElement);
+  const siguiente = (i + (e.shiftKey ? -1 : 1) + orden.length) % orden.length;
+  e.preventDefault();
+  orden[siguiente].focus();
 }
 
 export function bind() {
@@ -51,11 +60,8 @@ export function bind() {
   // Clic fuera del cuadro (sobre el fondo).
   $("#mv-fondo").addEventListener("click", (e) => { if (e.target === e.currentTarget) cerrar(); });
   document.addEventListener("keydown", (e) => {
+    if (!estaAbierto()) return;
     if (e.key === "Escape") cerrar();
-    // Foco atrapado: con el modal abierto, Tab se queda en el botón de cerrar.
-    if (e.key === "Tab" && !$("#mv-fondo").classList.contains("hidden")) {
-      e.preventDefault();
-      $("#mv-cerrar").focus();
-    }
+    else if (e.key === "Tab") atraparTab(e);
   });
 }
