@@ -6,7 +6,8 @@ import { escaparHtml, formatearMonto, formatearFecha, numero } from "../core/for
 import { kpi, barra } from "../core/components.js";
 import { CLASE_ESTADO } from "../core/constants.js";
 import { valorMonto } from "../core/money.js";
-import { state, opcionesCuentas, opcionesCategorias, recargarCatalogos } from "../store.js";
+import { abrirCreacion } from "./categorias.js";
+import { state, opcionesCuentas, opcionesCategorias, recargarCatalogos, flattenCategorias } from "../store.js";
 
 const CLAVE_ULTIMOS = "gr-ultimos";
 const MONTO_MAXIMO = 9_999_999_999_999; // la API admite hasta 15 dígitos con 2 decimales
@@ -32,16 +33,95 @@ export function poblar() {
   if (prevCat && cat.querySelector(`option[value="${prevCat}"]`)) cat.value = prevCat;
   if (prevCta && cta.querySelector(`option[value="${prevCta}"]`)) cta.value = prevCta;
 
-  const sinCuentas = !cta.options.length;
-  const sinCategorias = cat.options.length <= 1;
-  if (sinCuentas) cta.innerHTML = `<option value="">Sin cuentas activas</option>`;
-  if (sinCategorias) cat.innerHTML = `<option value="">Sin categorías de gasto</option>`;
-  const bloqueado = sinCuentas || sinCategorias;
+  if (!cta.options.length) cta.innerHTML = `<option value="">Sin cuentas activas</option>`;
+  if (cat.options.length <= 1) cat.innerHTML = `<option value="">Sin categorías de gasto</option>`;
+
+  // Gasto rápido solo se habilita con la configuración inicial completa.
+  const completa = pasosCompletos();
+  if (setupAbierto()) completa ? cerrarSetup() : pintarSetup();
   ["#gr-monto", "#gr-categoria", "#gr-cuenta", "#gr-descripcion", "#btn-gasto-rapido"]
-    .forEach((id) => { $(id).disabled = bloqueado; });
-  $("#gr-aviso").textContent = bloqueado
-    ? `Para registrar un gasto crea ${sinCuentas ? "una cuenta" : "una categoría de gasto"} en Administración.`
-    : "";
+    .forEach((id) => { $(id).disabled = !completa; });
+  $("#gr-aviso").textContent = completa ? "" : "Completá la configuración inicial para registrar gastos.";
+}
+
+/* ------------------- Modal de configuración inicial ---------------------- */
+// Solo navega: desde el modal no se crea nada. Usa los datos ya cargados en el store
+// (sin requests extra).
+const PASOS = [
+  {
+    vista: "categorias", boton: "Ir a Categorías",
+    titulo: "Crear categorías de gasto",
+    detalle: "Las categorías ordenan tus gastos (Supermercado, Transporte, Salud…). Hay sugeridas para agregar con un clic.",
+    completo: () => flattenCategorias(state.categorias).some((c) => c.tipo === "gasto"),
+  },
+  {
+    vista: "cuentas", boton: "Ir a Cuentas",
+    titulo: "Crear una cuenta",
+    detalle: "Es de donde sale el dinero de cada gasto: efectivo, banco o tarjeta.",
+    completo: () => state.cuentas.some((c) => c.activa),
+  },
+];
+
+let focoPrevio = null;
+
+const pasosCompletos = () => PASOS.every((p) => p.completo());
+const setupAbierto = () => !$("#setup-modal").classList.contains("hidden");
+
+function pasoHtml(paso, indice, hecho) {
+  const numero = hecho
+    ? `<i data-lucide="check" aria-hidden="true"></i><span class="visually-hidden">Completado</span>`
+    : `<span aria-hidden="true">${indice + 1}</span><span class="visually-hidden">Paso ${indice + 1}, pendiente</span>`;
+  const boton = hecho ? "" : `<button type="button" class="btn btn-primary" data-ir-vista="${paso.vista}">${paso.boton}</button>`;
+  return `
+    <li class="sm-paso ${hecho ? "completo" : "pendiente"}">
+      <span class="sm-numero">${numero}</span>
+      <span class="sm-texto"><strong>${paso.titulo}</strong><span>${paso.detalle}</span></span>
+      ${boton}
+    </li>`;
+}
+
+function pintarSetup() {
+  const estados = PASOS.map((p) => p.completo());
+  const hechos = estados.filter(Boolean).length;
+  $("#setup-progreso").innerHTML = `${hechos} de ${PASOS.length}<span class="visually-hidden"> pasos completados</span>`;
+  $("#setup-barra").style.setProperty("--avance", String(hechos / PASOS.length));
+  $("#setup-pasos").innerHTML = PASOS.map((p, i) => pasoHtml(p, i, estados[i])).join("");
+  if (window.lucide) window.lucide.createIcons();
+}
+
+function abrirSetup() {
+  if (setupAbierto()) return;
+  focoPrevio = document.activeElement;
+  pintarSetup();
+  $("#setup-modal").classList.remove("hidden");
+  document.body.classList.add("modal-abierto");
+  $(".app-shell").inert = true; // el fondo no recibe foco ni clics mientras está abierto
+  const primero = $("#setup-pasos [data-ir-vista]") || $("#setup-mas-tarde");
+  primero.focus();
+}
+
+function cerrarSetup(devolverFoco = true) {
+  if (!setupAbierto()) return;
+  $("#setup-modal").classList.add("hidden");
+  document.body.classList.remove("modal-abierto");
+  $(".app-shell").inert = false;
+  if (devolverFoco && focoPrevio && document.contains(focoPrevio) && focoPrevio.focus) focoPrevio.focus();
+  focoPrevio = null;
+}
+
+/* Se llama cada vez que se entra al Panel: reaparece mientras falte algún paso. */
+export function entrar() {
+  if (!pasosCompletos()) abrirSetup();
+}
+
+/* Foco atrapado: Tab recorre solo los botones del modal. */
+function atraparTab(e) {
+  const botones = [...document.querySelectorAll("#setup-modal button:not([disabled])")];
+  if (!botones.length) return;
+  const i = botones.indexOf(document.activeElement);
+  const siguiente = i === -1 ? 0 : (i + (e.shiftKey ? -1 : 1) + botones.length) % botones.length;
+  e.preventDefault();
+  botones[siguiente].focus();
 }
 
 function desdeMes() {
@@ -76,7 +156,7 @@ export async function cargar() {
         valorHtml: formatearMonto(t.total, t.simbolo),
         tono: numero(t.total) < 0 ? "neg" : "pos",
       })).join("")
-    : `<div class="empty">Sin cuentas activas. Crea una en “Cuentas”.</div>`);
+    : "");
 
   // Barras a escala real: cada moneda se compara solo contra sí misma.
   pintar("#resumen-balance", resumen, (d) => d.monedas.length
@@ -165,6 +245,29 @@ async function enviarGasto(evento) {
 
 export function bind() {
   $("#form-gasto-rapido").addEventListener("submit", enviarGasto);
+
+  // "+" junto a Categoría: abre el modal de nueva categoría y deja seleccionada la creada.
+  $("#gr-nueva-cat").addEventListener("click", (e) => {
+    abrirCreacion({
+      volverA: e.currentTarget,
+      alCrear: (categoria) => {
+        const select = $("#gr-categoria");
+        if (select.querySelector(`option[value="${categoria.id_categoria}"]`)) select.value = String(categoria.id_categoria);
+      },
+    });
+  });
+
+  // Modal de configuración inicial: X, "Más tarde", Escape y los botones de los pasos (que navegan).
+  $("#setup-cerrar").addEventListener("click", () => cerrarSetup());
+  $("#setup-mas-tarde").addEventListener("click", () => cerrarSetup());
+  $("#setup-pasos").addEventListener("click", (e) => {
+    if (e.target.closest("[data-ir-vista]")) cerrarSetup(false); // la navegación la resuelve app.js
+  });
+  document.addEventListener("keydown", (e) => {
+    if (!setupAbierto()) return;
+    if (e.key === "Escape") { e.preventDefault(); cerrarSetup(); }
+    else if (e.key === "Tab") atraparTab(e);
+  });
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-reintentar-panel]")) cargar();
   });

@@ -1,0 +1,83 @@
+/* ==========================================================================
+   setup.css — Modal de configuración inicial del Panel
+   Solo usa las variables de base.css.
+   ========================================================================== */
+
+/* Mientras el modal está abierto no se desplaza el fondo. */
+body.modal-abierto, body.modal-abierto .views { overflow: hidden; }
+
+.sm-fondo {
+  position: fixed; inset: 0; z-index: 90;
+  display: grid; place-items: center; padding: var(--sp-4);
+  background: color-mix(in oklch, var(--sidebar-bg) 62%, transparent);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  animation: sm-fondo .2s var(--ease);
+}
+.sm-dialogo {
+  position: relative; width: min(580px, 100%); max-height: calc(100vh - 2 * var(--sp-4)); overflow-y: auto;
+  display: grid; gap: var(--sp-5);
+  padding: var(--sp-6) var(--sp-5) var(--sp-5);
+  background: var(--surface); border-radius: calc(var(--radius) + 6px); box-shadow: var(--shadow-lg);
+  animation: sm-entrada .28s var(--ease);
+}
+@keyframes sm-fondo { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sm-entrada { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+
+.sm-cerrar {
+  position: absolute; top: var(--sp-3); right: var(--sp-3);
+  width: 36px; height: 36px; display: grid; place-items: center; padding: 0;
+  border: 0; border-radius: 50%; cursor: pointer; background: transparent; color: var(--muted);
+  transition: background-color .15s var(--ease), color .15s var(--ease);
+}
+.sm-cerrar:hover { background: var(--surface-2); color: var(--text); }
+
+.sm-cabecera { display: grid; gap: var(--sp-3); justify-items: start; padding-right: var(--sp-5); }
+.sm-emblema {
+  width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center;
+  background: var(--primary); color: var(--on-accent);
+}
+.sm-emblema svg.lucide { width: 26px; height: 26px; }
+.sm-titulo { font-size: var(--text-xl); line-height: 1.2; letter-spacing: -.01em; }
+.sm-bienvenida { color: var(--muted); font-size: var(--text-base); max-width: 44ch; }
+
+.sm-progreso { display: flex; align-items: center; gap: var(--sp-3); align-self: stretch; }
+.sm-progreso-texto { flex: none; font-size: var(--text-sm); font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sm-barra { flex: 1; height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.sm-barra > span {
+  display: block; height: 100%; border-radius: 999px; background: var(--primary);
+  transform-origin: left; transform: scaleX(var(--avance, 0)); transition: transform .35s var(--ease);
+}
+
+.sm-pasos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
+.sm-paso {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--sp-4);
+  padding: var(--sp-4); border-radius: var(--radius); background: var(--surface-2);
+}
+.sm-paso.completo { background: var(--success-soft); }
+.sm-numero {
+  width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  font-size: var(--text-md); font-weight: 600; background: var(--surface); color: var(--primary-700);
+  border: 1px solid var(--border);
+}
+.sm-paso.completo .sm-numero { background: var(--success); border-color: transparent; color: var(--on-accent); }
+.sm-numero svg.lucide { width: 20px; height: 20px; stroke-width: 2.5; }
+.sm-texto { display: grid; gap: 2px; min-width: 0; }
+.sm-texto strong { font-size: var(--text-base); }
+.sm-texto span { font-size: var(--text-sm); color: var(--muted); }
+.sm-paso.completo .sm-texto span { color: var(--text); }
+
+.sm-paso .btn { min-width: 9.5rem; } /* ambos botones de acción con el mismo ancho */
+.sm-pie { display: flex; justify-content: flex-end; }
+
+.sm-cerrar:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+@media (max-width: 560px) {
+  .sm-dialogo { padding: var(--sp-6) var(--sp-4) var(--sp-4); gap: var(--sp-4); }
+  .sm-paso { grid-template-columns: auto 1fr; }
+  .sm-paso .btn { grid-column: 1 / -1; }
+  .sm-pie .btn { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sm-fondo, .sm-dialogo { animation: none; }
+  .sm-barra > span { transition: none; }
+}
