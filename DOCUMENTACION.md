@@ -5,7 +5,7 @@
 **Base de datos:** MariaDB `gestion_financiera`
 **Revisión Alembic:** `0002_cuenta_activa` (head)
 
-> **Nota de fidelidad de este documento.** En la raíz **no existe `schema.sql`**; el esquema canónico es **`modelo.sql`**. Tampoco existe `requirements.txt` (las dependencias viven en `.venv`, gestionadas con `uv`). El frontend está implementado con **HTML5 + CSS3 propio + JavaScript Vanilla** (no Tailwind ni Alpine.js). Todo lo aquí descrito refleja el código real del proyecto.
+> **Nota de fidelidad de este documento.** En la raíz **no existe `schema.sql`**; el esquema canónico es **`modelo.sql`**. Las dependencias directas están en `requirements.txt` (raíz). El frontend está implementado con **HTML5 + CSS3 propio + JavaScript Vanilla** (no Tailwind ni Alpine.js). Todo lo aquí descrito refleja el código real del proyecto.
 
 ---
 
@@ -178,13 +178,8 @@ cd "/ruta/al/proyecto/codigo"
 uv venv --python 3.12 .venv
 source .venv/bin/activate
 
-# Instalar dependencias (no hay requirements.txt; se instalan por nombre)
-uv pip install fastapi "uvicorn[standard]" "sqlalchemy[asyncio]" aiomysql pymysql \
-    alembic pydantic pydantic-settings "bcrypt" "pyjwt" "apscheduler<4" jinja2 \
-    email-validator httpx greenlet
-
-# Opcional: generar un requirements.txt congelado
-uv pip freeze > requirements.txt
+# Instalar dependencias desde requirements.txt
+uv pip install -r requirements.txt
 ```
 
 **c) Configurar variables de entorno (`.env`)**
