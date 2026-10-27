@@ -5,7 +5,7 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from collections.abc import AsyncGenerator
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 
 from app.api.v1.endpoints import views
@@ -35,6 +35,19 @@ app = FastAPI(
 
 app.include_router(api_router, prefix=settings.API_V1_STR)
 app.include_router(views.router)
+
+@app.middleware("http")
+async def revalidar_estaticos(request: Request, call_next):
+    """Los navegadores revalidan /static en cada carga (304 si no cambió).
+
+    Sin esto, un CSS/JS viejo en caché puede mostrar la interfaz sin estilos
+    o con botones que no responden hasta forzar la recarga.
+    """
+    response = await call_next(request)
+    if request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
 
 # Archivos estáticos (CSS/JS/Imágenes).
 app.mount(
