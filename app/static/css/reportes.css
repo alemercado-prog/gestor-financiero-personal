@@ -1,0 +1,50 @@
+/* ==========================================================================
+   reportes.css — Gráficos de la vista Reportes (archivo propio de la branch)
+   Usa los tokens de base.css; no redefine nada de las 3 capas existentes.
+   ========================================================================== */
+
+.rp-ico { vertical-align: -4px; margin-right: 8px; color: var(--muted); }
+.rp-sub { margin: 14px 0 6px; font-size: .84rem; font-weight: 600; color: var(--muted); }
+.rp-sub:first-child { margin-top: 0; }
+
+/* Barras horizontales */
+.rp-bars { display: grid; gap: var(--sp-3); }
+.rp-bar-head { display: flex; justify-content: space-between; gap: var(--sp-2); font-size: .85rem; margin-bottom: 4px; }
+.rp-track { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.rp-fill { height: 100%; border-radius: 999px; background: var(--primary); transition: width .2s ease-out; }
+.rp-fill.neg { background: var(--danger); }
+.rp-fill.gasto { background: var(--danger); }
+.rp-fill.ingreso { background: var(--success); }
+.rp-fill.deuda { background: var(--info); }
+.rp-fill.deuda.alta { background: var(--warning); }
+
+/* Dona */
+.rp-dona { display: flex; gap: var(--sp-5); align-items: center; flex-wrap: wrap; }
+.rp-dona svg { flex: none; }
+.rp-dona-k { font-size: 9px; fill: var(--muted); }
+.rp-dona-v { font-size: 15px; font-weight: 700; fill: var(--text); }
+.rp-leyenda { list-style: none; display: grid; gap: 6px; flex: 1; min-width: 180px; font-size: .85rem; }
+.rp-leyenda li { display: flex; align-items: center; gap: 8px; }
+.rp-leg-n { flex: 1; }
+.rp-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex: none; }
+
+.rp-c0 { stroke: #4f46e5; background: #4f46e5; }
+.rp-c1 { stroke: #0d9488; background: #0d9488; }
+.rp-c2 { stroke: #d97706; background: #d97706; }
+.rp-c3 { stroke: #db2777; background: #db2777; }
+.rp-c4 { stroke: #0284c7; background: #0284c7; }
+.rp-c5 { stroke: #65a30d; background: #65a30d; }
+.rp-c6 { stroke: #78716c; background: #78716c; }
+
+/* Gráfico mensual */
+.rp-svg { width: 100%; height: auto; display: block; }
+.rp-rej { stroke: var(--border); stroke-width: 1; }
+.rp-eje { font-size: 11px; fill: var(--muted); }
+rect.rp-ingreso, .rp-dot.rp-ingreso { fill: var(--success); background: var(--success); }
+rect.rp-gasto, .rp-dot.rp-gasto { fill: var(--danger); background: var(--danger); }
+.rp-leyenda-h { display: flex; gap: var(--sp-4); margin-top: 8px; font-size: .82rem; color: var(--muted); }
+.rp-leyenda-h span { display: inline-flex; align-items: center; gap: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-fill { transition: none; }
+}
