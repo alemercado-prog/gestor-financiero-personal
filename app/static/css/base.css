@@ -41,6 +41,7 @@
   --text-base: 1rem;     /* 16px: cuerpo, campos */
   --text-md: 1.125rem;   /* 18px: títulos de sección */
   --text-lg: 1.375rem;   /* 22px: título de vista, cifras destacadas */
+  --text-xl: 1.75rem;    /* 28px: título de modales de bienvenida */
   /* Pesos: 400 cuerpo · 500 etiquetas · 600 títulos, botones y cifras */
 
   /* Espaciado */

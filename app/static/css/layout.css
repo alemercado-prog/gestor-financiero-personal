@@ -90,22 +90,6 @@ svg.lucide { width: 18px; height: 18px; stroke-width: 1.75; }
 .backdrop { display: none; position: fixed; inset: 0; background: oklch(22% 0.035 275 / .5); z-index: 40; }
 .backdrop.show { display: block; }
 
-/* --------------------- Vista de una página (sin scroll) ------------------ */
-.view-completa { height: 100%; min-height: 0; }
-.view-completa.active {
-  display: grid;
-  grid-template-columns: minmax(330px, 400px) minmax(0, 1fr);
-  gap: var(--sp-4);
-}
-.view-completa > * { min-height: 0; }
-.columna-scroll { overflow-y: auto; min-height: 0; }
-.columna-flex {
-  display: grid; grid-template-rows: auto minmax(0, 1fr);
-  gap: var(--sp-4); min-height: 0;
-}
-.card-flex { display: flex; flex-direction: column; min-height: 0; }
-.card-scroll { flex: 1; overflow-y: auto; min-height: 0; }
-
 /* -------------------------- Responsive (móvil) --------------------------- */
 @media (max-width: 900px) {
   .app-shell { grid-template-columns: 1fr; }
@@ -116,9 +100,4 @@ svg.lucide { width: 18px; height: 18px; stroke-width: 1.75; }
   .sidebar.open { transform: none; }
   .menu-toggle { display: inline-flex; }
   .views { padding: 16px; }
-
-  /* En móvil la vista principal vuelve a flujo normal con scroll de página. */
-  .view-completa.active { grid-template-columns: 1fr; height: auto; }
-  .columna-scroll, .card-scroll { overflow: visible; }
-  .columna-flex { grid-template-rows: auto auto; }
 }

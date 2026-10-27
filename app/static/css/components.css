@@ -170,9 +170,22 @@ table.table { width: 100%; border-collapse: collapse; font-size: var(--text-sm);
   grid-template-columns: minmax(130px, 1fr) minmax(150px, 1.2fr) minmax(150px, 1.2fr) minmax(160px, 1.5fr) auto;
 }
 .gr-monto input { font-size: var(--text-md); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Misma altura en todos los campos para que las etiquetas queden alineadas. */
+.gr-form input, .gr-form select { height: 46px; }
+.gr-cat-fila { display: flex; gap: var(--sp-2); }
+.gr-cat-fila select { flex: 1; min-width: 0; }
+.gr-nueva-cat {
+  flex: none; width: 46px; height: 46px; padding: 0; display: grid; place-items: center;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--text); cursor: pointer;
+  transition: background-color .15s var(--ease), border-color .15s var(--ease);
+}
+.gr-nueva-cat:hover { background: var(--surface-2); border-color: var(--primary); }
+.gr-nueva-cat svg.lucide { width: 18px; height: 18px; }
 .gr-mas { margin-top: var(--sp-3); }
-.gr-aviso { color: var(--warning); margin-top: var(--sp-3); }
+.gr-aviso { color: var(--muted); margin-top: var(--sp-3); }
 .gr-aviso:empty { display: none; }
+.kpis:empty { display: none; }
 kbd {
   font: inherit; font-size: var(--text-xs); padding: 1px 6px;
   border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; background: var(--surface-2);
