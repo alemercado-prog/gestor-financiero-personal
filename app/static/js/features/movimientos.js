@@ -127,7 +127,6 @@ function renderAviso() {
   const sinCuentas = !state.cuentas.some((c) => c.activa);
   const sinCategorias = !!tipo && !esTransferencia && $("#mov-categoria").options.length <= 1;
   const items = [];
-  if (esTransferencia) items.push(["Las transferencias se registran en su propia pantalla.", "transferencias", "Ir a Transferencias"]);
   if (sinCategorias) items.push([`Aún no tienes categorías de ${tipo.nombre}.`, "categorias", "Ir a Categorías"]);
   if (sinCuentas) items.push(["Aún no tienes cuentas activas.", "cuentas", "Ir a Cuentas"]);
 
@@ -136,8 +135,25 @@ function renderAviso() {
   aviso.innerHTML = items.map(([texto, vista, boton]) => `
     <div class="mov-aviso-item"><span>${texto}</span>
       <button type="button" class="btn btn-sm btn-ghost" data-ir-vista="${vista}">${boton}</button></div>`).join("");
-  bloqueadoPorAviso = items.length > 0;
+  bloqueadoPorAviso = items.length > 0 || esTransferencia;
+  aplicarBloqueoTransferencia(esTransferencia);
   actualizarEnvio();
+}
+
+/* Transferencia: el cuerpo del formulario queda borroso e inerte (conserva sus valores) y un panel lleva a su pantalla. */
+let bloqueoPrevio = false;
+let tecladoEnTipo = false;
+function aplicarBloqueoTransferencia(activo) {
+  const cuerpo = $("#mov-cuerpo");
+  const panel = $("#mov-bloqueo");
+  cuerpo.inert = activo;
+  cuerpo.setAttribute("aria-hidden", String(activo));
+  cuerpo.classList.toggle("bloqueado", activo);
+  panel.inert = !activo;
+  panel.setAttribute("aria-hidden", String(!activo));
+  panel.classList.toggle("visible", activo);
+  if (activo && !bloqueoPrevio && !tecladoEnTipo) $("#btn-ir-transferencias").focus();
+  bloqueoPrevio = activo;
 }
 
 /* ---- Filas de la división de pago ---- */
@@ -311,7 +327,7 @@ function fueraDelRango(fechaMovimiento) {
 
 async function enviar(evento) {
   evento.preventDefault();
-  if (enviando) return;
+  if (enviando || bloqueadoPorAviso) return;
   const cuerpo = validar();
   if (!cuerpo) return;
 
@@ -591,6 +607,9 @@ export function bind() {
 
   /* Formulario */
   $("#form-movimiento").addEventListener("submit", enviar);
+  // Con teclado (flechas) el foco se queda en el selector de tipo; con el mouse pasa al botón del panel.
+  $("#mov-tipo").addEventListener("keydown", () => { tecladoEnTipo = true; });
+  $("#mov-tipo").addEventListener("pointerdown", () => { tecladoEnTipo = false; });
   $("#mov-tipo").addEventListener("change", () => { renderCategorias(); renderAviso(); CAMPOS_ERROR.forEach(limpiarError); });
   $("#mov-categoria").addEventListener("change", () => limpiarError("mov-categoria"));
   $("#mov-cuenta").addEventListener("change", () => { limpiarError("mov-cuenta"); aplicarVisibilidades(); });
