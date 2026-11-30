@@ -28,10 +28,5 @@ dev-notes/
 .agents/
 .cursor/
 .impeccable/
-CLAUDE.md
-AGENTS.md
 PRODUCT.md
 DESIGN.md
-
-# Scripts de datos de prueba (no se versionan)
-scripts/

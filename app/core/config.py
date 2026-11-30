@@ -35,7 +35,7 @@ class Settings(BaseSettings):
     # ------------------------------------------------------------------ #
     # Base de datos (MariaDB / XAMPP - puerto 3306)
     # ------------------------------------------------------------------ #
-    DATABASE_URL: str = "mysql+aiomysql://root:@localhost:3306/gestor_finanzas"
+    DATABASE_URL: str = "mysql+aiomysql://root:@localhost:3306/gestion_financiera"
     DB_ECHO: bool = False
     DB_POOL_SIZE: int = 10
     DB_MAX_OVERFLOW: int = 20
@@ -59,6 +59,12 @@ class Settings(BaseSettings):
     SCHEDULER_ENABLED: bool = True
     RECURRENCE_HOUR: int = 0  # hora local del job diario
     RECURRENCE_MINUTE: int = 5
+
+    # ------------------------------------------------------------------ #
+    # Datos de demostración (usuario demo@demo.com)
+    # ------------------------------------------------------------------ #
+    DEMO_SEED_ON_STARTUP: bool = True  # crea/actualiza el usuario demo al arrancar
+    DEMO_REFRESH_DAYS: int = 7  # regenera el demo si no tiene movimientos de los últimos N días
 
 
 @lru_cache
