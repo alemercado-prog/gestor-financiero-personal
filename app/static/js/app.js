@@ -121,11 +121,21 @@ async function init() {
     state.usuario = await apiFetch("/auth/me");
     setUsuario(state.usuario);
     pintarUsuario(state.usuario);
-  } catch (_) {
-    return;
+  } catch (err) {
+    // 401: apiFetch ya cerró la sesión y redirige al login.
+    if (err.status === undefined && err.message === "No autenticado") return;
+    // Otro fallo (servidor o base de datos caídos): avisa en vez de dejar la pantalla muerta.
+    mostrarToast(`No se pudo verificar la sesión: ${err.message}`, "error", 0);
+    state.usuario = guardado;
   }
 
-  await cargarTodo();
+  // Si fallan los catálogos (p. ej. base sin migrar) la interfaz igual se activa:
+  // cada botón mostrará su propio error en vez de quedar sin respuesta.
+  try {
+    await cargarTodo();
+  } catch (err) {
+    mostrarToast(`No se pudieron cargar los datos: ${err.message}`, "error", 0);
+  }
   poblarTodo();
   bindTodo();
   escuchar("catalogos", poblarTodo);

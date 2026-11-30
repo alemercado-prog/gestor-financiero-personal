@@ -3,7 +3,8 @@
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
-export function mostrarToast(mensaje, tipo = "info") {
+/* duracion en ms; 0 = queda fijo hasta que se hace clic sobre él (errores graves). */
+export function mostrarToast(mensaje, tipo = "info", duracion = 3600) {
   let cont = document.getElementById("toast-container");
   if (!cont) {
     cont = document.createElement("div");
@@ -15,11 +16,13 @@ export function mostrarToast(mensaje, tipo = "info") {
   el.className = "toast " + tipo;
   el.textContent = mensaje;
   cont.appendChild(el);
-  setTimeout(() => {
+  const cerrar = () => {
     el.style.opacity = "0";
     el.style.transition = "opacity .3s";
     setTimeout(() => el.remove(), 320);
-  }, 3600);
+  };
+  if (duracion > 0) setTimeout(cerrar, duracion);
+  else { el.style.cursor = "pointer"; el.title = "Clic para cerrar"; el.addEventListener("click", cerrar); }
 }
 
 export function abrirModal(id) {
