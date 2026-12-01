@@ -70,8 +70,10 @@ Crea el esquema y carga los catálogos (monedas, tipos de movimiento, frecuencia
 **6. Levantar el servidor**
 
 ```powershell
-uvicorn main:app --reload
+.\.venv\Scripts\python.exe -m uvicorn main:app --reload
 ```
+
+Usar siempre el Python del `.venv` (no `uvicorn` pelado), para evitar `ModuleNotFoundError` si el Python global no tiene las dependencias.
 
 - Web: http://127.0.0.1:8000/
 - Swagger (API): http://127.0.0.1:8000/docs
