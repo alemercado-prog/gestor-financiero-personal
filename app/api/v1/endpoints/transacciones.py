@@ -28,6 +28,8 @@ from app.services.transaccion_service import (
     EdicionBloqueadaError,
     EstadoTransaccionInvalidoError,
     FrecuenciaNoEncontradaError,
+    LocalInactivoError,
+    LocalNoEncontradoError,
     MontoExcedePendienteError,
     MontosInvalidosError,
     SaldoInsuficienteError,
@@ -94,6 +96,16 @@ async def crear_transaccion(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Alguna de las cuentas indicadas está desactivada.",
+        )
+    except LocalNoEncontradoError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="El local/proveedor indicado no existe.",
+        )
+    except LocalInactivoError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El local/proveedor indicado está desactivado.",
         )
     except (CategoriaTipoIncompatibleError, MontosInvalidosError) as exc:
         raise HTTPException(
@@ -259,6 +271,16 @@ async def actualizar_transaccion(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Alguna de las cuentas indicadas está desactivada.",
+        )
+    except LocalNoEncontradoError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="El local/proveedor indicado no existe.",
+        )
+    except LocalInactivoError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El local/proveedor indicado está desactivado.",
         )
     except EdicionBloqueadaError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))

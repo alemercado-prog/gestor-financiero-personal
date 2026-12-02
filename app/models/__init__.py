@@ -18,6 +18,7 @@ from app.models.enums import (
     TipoCuenta,
 )
 from app.models.frecuencia_recurrencia import FrecuenciaRecurrencia
+from app.models.local import Local
 from app.models.moneda import Moneda
 from app.models.tipo_movimiento import TipoMovimiento
 from app.models.transaccion import Transaccion
@@ -32,6 +33,7 @@ __all__ = [
     "Categoria",
     "TipoMovimiento",
     "FrecuenciaRecurrencia",
+    "Local",
     "Transaccion",
     "DetalleTransaccion",
     "EstadoCuenta",

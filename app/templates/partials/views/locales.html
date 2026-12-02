@@ -1,0 +1,34 @@
+{# Vista: Locales/proveedores frecuentes (tiendas) #}
+<section class="view" id="view-locales">
+  <div class="two-col">
+    <div class="card">
+      <div class="card-header"><h2>Mis locales/proveedores</h2></div>
+      <div class="card-body">
+        <div class="form-field" style="margin-bottom:12px">
+          <label class="label visually-hidden" for="local-buscar">Buscar</label>
+          <input id="local-buscar" type="search" placeholder="Buscar por nombre…" autocomplete="off">
+        </div>
+        <div id="locales-lista" class="stack" style="gap:10px"></div>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <div class="card-header"><h2>Nuevo local/proveedor</h2></div>
+        <div class="card-body">
+          <form id="form-local" class="stack" style="gap:12px" novalidate>
+            <div class="form-field">
+              <label class="label" for="local-nombre">Nombre</label>
+              <input id="local-nombre" maxlength="100" placeholder="Ej. Supermercado Stock" required>
+              <p class="campo-error" id="err-local-nombre" role="alert"></p>
+            </div>
+            <div class="form-field">
+              <label class="label" for="local-limite">Límite de gasto mensual (opcional)</label>
+              <input id="local-limite" type="text" inputmode="decimal" class="input-dinero" placeholder="0" autocomplete="off">
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Crear local/proveedor</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

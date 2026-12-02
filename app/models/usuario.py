@@ -14,6 +14,7 @@ from app.models.enums import EstadoCuenta
 if TYPE_CHECKING:
     from app.models.categoria import Categoria
     from app.models.cuenta import Cuenta
+    from app.models.local import Local
     from app.models.transaccion import Transaccion
 
 
@@ -49,6 +50,9 @@ class Usuario(Base):
         back_populates="usuario", cascade="all, delete-orphan", passive_deletes=True
     )
     transacciones: Mapped[List["Transaccion"]] = relationship(
+        back_populates="usuario", cascade="all, delete-orphan", passive_deletes=True
+    )
+    locales: Mapped[List["Local"]] = relationship(
         back_populates="usuario", cascade="all, delete-orphan", passive_deletes=True
     )
 

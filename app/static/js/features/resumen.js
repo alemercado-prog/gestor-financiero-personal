@@ -7,7 +7,7 @@ import { kpi, barra } from "../core/components.js";
 import { CLASE_ESTADO } from "../core/constants.js";
 import { valorMonto } from "../core/money.js";
 import { abrirCreacion } from "./categorias.js";
-import { state, opcionesCuentas, opcionesCategorias, recargarCatalogos, flattenCategorias } from "../store.js";
+import { state, opcionesCuentas, opcionesCategorias, opcionesLocales, recargarCatalogos, flattenCategorias } from "../store.js";
 
 const CLAVE_ULTIMOS = "gr-ultimos";
 const MONTO_MAXIMO = 9_999_999_999_999; // la API admite hasta 15 dígitos con 2 decimales
@@ -27,11 +27,15 @@ export function poblar() {
   const cta = $("#gr-cuenta");
   const prevCat = cat.value || ultimos.categoria || "";
   const prevCta = cta.value || ultimos.cuenta || "";
+  const local = $("#gr-local");
+  const prevLocal = local.value || ultimos.local || "";
   cat.innerHTML = opcionesCategorias("gasto");
   cta.innerHTML = opcionesCuentas(prevCta);
+  local.innerHTML = opcionesLocales();
   // Solo restaura lo recordado si todavía existe (la cuenta o categoría pudo borrarse).
   if (prevCat && cat.querySelector(`option[value="${prevCat}"]`)) cat.value = prevCat;
   if (prevCta && cta.querySelector(`option[value="${prevCta}"]`)) cta.value = prevCta;
+  if (prevLocal && local.querySelector(`option[value="${prevLocal}"]`)) local.value = prevLocal;
 
   if (!cta.options.length) cta.innerHTML = `<option value="">Sin cuentas activas</option>`;
   if (cat.options.length <= 1) cat.innerHTML = `<option value="">Sin categorías de gasto</option>`;
@@ -39,7 +43,7 @@ export function poblar() {
   // Gasto rápido solo se habilita con la configuración inicial completa.
   const completa = pasosCompletos();
   if (setupAbierto()) completa ? cerrarSetup() : pintarSetup();
-  ["#gr-monto", "#gr-categoria", "#gr-cuenta", "#gr-descripcion", "#btn-gasto-rapido"]
+  ["#gr-monto", "#gr-categoria", "#gr-cuenta", "#gr-local", "#gr-descripcion", "#btn-gasto-rapido"]
     .forEach((id) => { $(id).disabled = !completa; });
   $("#gr-aviso").textContent = completa ? "" : "Completá la configuración inicial para registrar gastos.";
 }
@@ -211,12 +215,14 @@ async function enviarGasto(evento) {
   if (!idCategoria) return mostrarToast("Selecciona una categoría.", "error");
   if (!idCuenta) return mostrarToast("Selecciona la cuenta con la que pagaste.", "error");
 
+  const idLocal = Number($("#gr-local").value) || null;
   const cuerpo = {
     id_categoria: idCategoria,
     id_tipo_movimiento: tipo.id_tipo_movimiento,
     monto_total: monto,
     detalles: [{ id_cuenta: idCuenta, monto_parcial: monto }],
   };
+  if (idLocal) cuerpo.id_local = idLocal;
   const descripcion = $("#gr-descripcion").value.trim();
   if (descripcion) cuerpo.descripcion = descripcion;
 
@@ -225,8 +231,8 @@ async function enviarGasto(evento) {
   boton.textContent = "Guardando…";
   try {
     // Si falla, el monto y la descripción quedan en el formulario para reintentar.
-    await apiFetch("/transacciones", { method: "POST", body: cuerpo });
-    guardarUltimos({ categoria: idCategoria, cuenta: idCuenta });
+    const creado = await apiFetch("/transacciones", { method: "POST", body: cuerpo });
+    guardarUltimos({ categoria: idCategoria, cuenta: idCuenta, local: idLocal || "" });
     mostrarToast(`Gasto registrado: ${formatearMonto(monto)}.`, "success");
     $("#gr-monto").value = "";
     $("#gr-descripcion").value = "";
@@ -234,6 +240,7 @@ async function enviarGasto(evento) {
     // El gasto ya quedó guardado: un fallo del refresco no se reporta como error del registro.
     await recargarCatalogos().catch(() => {});
     await cargar();
+    if (creado && creado.aviso_local) mostrarToast(creado.aviso_local, "warning", 0);
   } catch (err) {
     mostrarToast(err.message, "error");
   } finally {

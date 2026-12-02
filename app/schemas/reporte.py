@@ -92,6 +92,24 @@ class ReporteSaldos(BaseModel):
     totales_por_moneda: list[TotalMoneda] = Field(default_factory=list)
 
 
+class LocalItem(BaseModel):
+    """Total gastado en un local/proveedor."""
+
+    id_local: int
+    nombre: str
+    simbolo: str
+    total: Decimal
+    limite_gasto: Optional[Decimal] = None
+
+
+class ReportePorLocal(BaseModel):
+    """Gasto total por local/proveedor hasta una fecha (sin fecha_desde: acumulado histórico)."""
+
+    fecha_desde: Optional[date] = None
+    fecha_hasta: Optional[date] = None
+    locales: list[LocalItem] = Field(default_factory=list)
+
+
 class TarjetaItem(BaseModel):
     """Situación y consumo de una tarjeta de crédito."""
 

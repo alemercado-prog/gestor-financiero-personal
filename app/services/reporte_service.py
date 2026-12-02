@@ -15,6 +15,7 @@ from app.models import (
     Cuenta,
     CuentaCredito,
     DetalleTransaccion,
+    Local,
     Moneda,
     TipoMovimiento,
     Transaccion,
@@ -28,6 +29,7 @@ from app.schemas.reporte import (
     InsightAccion,
     InsightItem,
     KpiPeriodo,
+    LocalItem,
     MesItem,
     MonedaResumen,
     MovimientoCategoria,
@@ -40,6 +42,7 @@ from app.schemas.reporte import (
     ReporteKpis,
     ReporteMensual,
     ReporteMovimientosCategoria,
+    ReportePorLocal,
     ReporteSaldos,
     ReporteTarjetas,
     ResumenReporte,
@@ -230,6 +233,58 @@ async def por_categoria(
         for id_cat, nombre, total in filas
     ]
     return ReporteCategorias(tipo=tipo.value, total=gran_total, categorias=categorias)
+
+
+# --------------------------------------------------------------------------- #
+# Gasto total por local/proveedor
+# --------------------------------------------------------------------------- #
+async def por_local(
+    session: AsyncSession,
+    id_usuario: int,
+    desde: date | None = None,
+    hasta: date | None = None,
+) -> ReportePorLocal:
+    """Total gastado por local/proveedor, con filtro por fecha (típicamente 'hasta').
+
+    Incluye solo gastos (factor -1), excluye transacciones canceladas y no
+    mezcla monedas: cada local se agrupa también por la moneda de la cuenta
+    con la que se pagó.
+    """
+    fecha_ef = func.coalesce(Transaccion.fecha_movimiento, Transaccion.fecha_creacion)
+    total_col = func.coalesce(func.sum(DetalleTransaccion.monto_parcial), 0)
+
+    stmt = (
+        select(
+            Local.id_local, Local.nombre, Local.limite_gasto, Moneda.simbolo, total_col.label("total")
+        )
+        .select_from(DetalleTransaccion)
+        .join(Transaccion, Transaccion.id_transaccion == DetalleTransaccion.id_transaccion)
+        .join(TipoMovimiento, TipoMovimiento.id_tipo_movimiento == Transaccion.id_tipo_movimiento)
+        .join(Local, Local.id_local == Transaccion.id_local)
+        .join(Cuenta, Cuenta.id_cuenta == DetalleTransaccion.id_cuenta)
+        .join(Moneda, Moneda.id_moneda == Cuenta.id_moneda)
+        .where(
+            Transaccion.id_usuario == id_usuario,
+            TipoMovimiento.factor_multiplicador == -1,
+            Transaccion.estado != EstadoTransaccion.cancelado,
+        )
+        .group_by(Local.id_local, Local.nombre, Local.limite_gasto, Moneda.simbolo)
+        .order_by(total_col.desc())
+    )
+    stmt = _rango(stmt, fecha_ef, desde, hasta)
+
+    filas = (await session.execute(stmt)).all()
+    locales = [
+        LocalItem(
+            id_local=id_local,
+            nombre=nombre,
+            simbolo=simbolo,
+            total=Decimal(total or 0),
+            limite_gasto=Decimal(limite) if limite is not None else None,
+        )
+        for id_local, nombre, limite, simbolo, total in filas
+    ]
+    return ReportePorLocal(fecha_desde=desde, fecha_hasta=hasta, locales=locales)
 
 
 # --------------------------------------------------------------------------- #

@@ -43,6 +43,9 @@ class TransaccionCreate(BaseModel):
     """Datos para registrar una transacción y dividir su monto entre cuentas."""
 
     id_categoria: int = Field(..., gt=0, examples=[1])
+    id_local: Optional[int] = Field(
+        default=None, gt=0, description="Local/proveedor donde se hizo el gasto (opcional)"
+    )
     id_tipo_movimiento: int = Field(..., gt=0, examples=[2])
     monto_total: Decimal = Field(..., gt=0, max_digits=15, decimal_places=2, examples=[150000.00])
     descripcion: Optional[str] = Field(default=None, max_length=255, examples=["Compra semanal"])
@@ -98,6 +101,15 @@ class CategoriaResumen(BaseModel):
     tipo: TipoCategoria
 
 
+class LocalResumen(BaseModel):
+    """Datos mínimos del local/proveedor asociado."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id_local: int
+    nombre: str
+
+
 # --------------------------------------------------------------------------- #
 # Transferencias entre cuentas propias / pago de tarjeta
 # --------------------------------------------------------------------------- #
@@ -128,6 +140,7 @@ class TransaccionOut(BaseModel):
     id_transaccion: int
     id_usuario: int
     id_categoria: Optional[int] = None
+    id_local: Optional[int] = None
     id_transaccion_padre: Optional[int] = None
     id_tipo_movimiento: int
     id_frecuencia: Optional[int] = None
@@ -141,7 +154,12 @@ class TransaccionOut(BaseModel):
     fecha_creacion: Optional[datetime] = None
     tipo_movimiento: Optional[TipoMovimientoOut] = None
     categoria: Optional[CategoriaResumen] = None
+    local: Optional[LocalResumen] = None
     detalles: list[DetalleTransaccionOut] = Field(default_factory=list)
+    aviso_local: Optional[str] = Field(
+        default=None,
+        description="Aviso de que el gasto llegó al 90% o más del límite del local (solo al crear).",
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -155,6 +173,8 @@ class TransaccionUpdate(BaseModel):
     """
 
     id_categoria: Optional[int] = Field(default=None, gt=0)
+    id_local: Optional[int] = Field(default=None, gt=0)
+    quitar_local: bool = Field(default=False, description="Si es true, quita el local/proveedor asociado.")
     id_tipo_movimiento: Optional[int] = Field(default=None, gt=0)
     monto_total: Optional[Decimal] = Field(default=None, gt=0, max_digits=15, decimal_places=2)
     descripcion: Optional[str] = Field(default=None, max_length=255)

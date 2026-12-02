@@ -18,6 +18,7 @@
       {% include "partials/views/reportes.html" %}
       {% include "partials/views/cuentas.html" %}
       {% include "partials/views/categorias.html" %}
+      {% include "partials/views/locales.html" %}
     </main>
   </div>
 </div>
@@ -30,5 +31,7 @@
 {% block scripts %}
 <script src="/static/vendor/lucide.min.js"></script>
 <script src="/static/vendor/chart.umd.min.js"></script>
+<script src="/static/vendor/jspdf.umd.min.js"></script>
+<script src="/static/vendor/jspdf.plugin.autotable.min.js"></script>
 <script type="module" src="/static/js/app.js"></script>
 {% endblock %}

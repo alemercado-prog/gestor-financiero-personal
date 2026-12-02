@@ -20,6 +20,7 @@
           <span>Comparar con el período anterior</span>
         </label>
         <button type="button" class="btn btn-ghost" id="rp-exportar"><i data-lucide="download" aria-hidden="true"></i> Exportar CSV</button>
+        <button type="button" class="btn btn-ghost" id="rp-exportar-pdf"><i data-lucide="file-text" aria-hidden="true"></i> Exportar PDF</button>
       </div>
     </div>
     <div class="rp-filtros-fila rp-custom hidden" id="rp-custom">
@@ -68,6 +69,12 @@
     </section>
     <section class="card rp-bloque rp-b-insights" id="rp-b-insights" aria-labelledby="rp-t-insights" aria-busy="true">
       <div class="card-header"><h2 id="rp-t-insights">Qué podés mejorar</h2></div>
+      <div class="card-body rp-cuerpo"></div>
+    </section>
+
+    {# ------------------------------ Por proveedor ------------------------------ #}
+    <section class="card rp-bloque rp-b-proveedores" id="rp-b-proveedores" aria-labelledby="rp-t-proveedores" aria-busy="true">
+      <div class="card-header"><h2 id="rp-t-proveedores">Gasto total por local/proveedor</h2></div>
       <div class="card-body rp-cuerpo"></div>
     </section>
 

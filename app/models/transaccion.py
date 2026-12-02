@@ -26,6 +26,7 @@ if TYPE_CHECKING:
     from app.models.categoria import Categoria
     from app.models.detalle_transaccion import DetalleTransaccion
     from app.models.frecuencia_recurrencia import FrecuenciaRecurrencia
+    from app.models.local import Local
     from app.models.tipo_movimiento import TipoMovimiento
     from app.models.usuario import Usuario
 
@@ -59,6 +60,10 @@ class Transaccion(Base):
     id_frecuencia: Mapped[Optional[int]] = mapped_column(
         ForeignKey("Frecuencia_Recurrencia.id_frecuencia"), nullable=True
     )
+    # Opcional: local/proveedor donde se hizo el gasto (ajeno a la categoría).
+    id_local: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("Local.id_local", ondelete="SET NULL"), nullable=True
+    )
 
     monto_total: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
     monto_interes: Mapped[Decimal] = mapped_column(
@@ -85,6 +90,7 @@ class Transaccion(Base):
     # Relaciones N:1
     usuario: Mapped["Usuario"] = relationship(back_populates="transacciones")
     categoria: Mapped[Optional["Categoria"]] = relationship(back_populates="transacciones")
+    local: Mapped[Optional["Local"]] = relationship(back_populates="transacciones")
     tipo_movimiento: Mapped["TipoMovimiento"] = relationship(back_populates="transacciones")
     frecuencia: Mapped[Optional["FrecuenciaRecurrencia"]] = relationship(
         back_populates="transacciones"

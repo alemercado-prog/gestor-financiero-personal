@@ -23,4 +23,5 @@ export const TITULOS = {
   reportes: "Reportes",
   cuentas: "Cuentas",
   categorias: "Categorías",
+  locales: "Locales/Proveedores",
 };

@@ -8,6 +8,7 @@ export const state = {
   monedas: [],
   cuentas: [],
   categorias: [],
+  locales: [],
   tipos: [],
   frecuencias: [],
   transacciones: [],
@@ -28,11 +29,14 @@ export function emitir(evento, payload) {
 export async function cargarMonedas() { state.monedas = await apiFetch("/monedas"); }
 export async function cargarCuentas() { state.cuentas = await apiFetch("/cuentas?incluir_inactivas=true"); }
 export async function cargarCategorias() { state.categorias = await apiFetch("/categorias"); }
+export async function cargarLocales() { state.locales = await apiFetch("/locales?incluir_inactivos=true"); }
 export async function cargarTipos() { state.tipos = await apiFetch("/tipos-movimiento"); }
 export async function cargarFrecuencias() { state.frecuencias = await apiFetch("/frecuencias"); }
 
 export async function cargarTodo() {
-  await Promise.all([cargarMonedas(), cargarCuentas(), cargarCategorias(), cargarTipos(), cargarFrecuencias()]);
+  await Promise.all([
+    cargarMonedas(), cargarCuentas(), cargarCategorias(), cargarLocales(), cargarTipos(), cargarFrecuencias(),
+  ]);
 }
 
 export async function recargarCatalogos() {
@@ -119,4 +123,15 @@ export function opcionesCategorias(tipo = "", vacio = "Selecciona…") {
   const planas = flattenCategorias(state.categorias).filter((c) => !tipo || c.tipo === tipo);
   return `<option value="">${escaparHtml(vacio)}</option>` +
     planas.map((c) => `<option value="${c.id}">${"&nbsp;&nbsp;&nbsp;".repeat(c.depth)}${escaparHtml(c.nombre)}</option>`).join("");
+}
+export function opcionesLocales(vacio = "Sin local/proveedor") {
+  return `<option value="">${escaparHtml(vacio)}</option>` +
+    state.locales
+      .filter((l) => l.activo)
+      .map((l) => `<option value="${l.id_local}">${escaparHtml(l.nombre)}</option>`)
+      .join("");
+}
+export function nombreLocal(idLocal) {
+  const l = state.locales.find((x) => x.id_local === idLocal);
+  return l ? l.nombre : "";
 }

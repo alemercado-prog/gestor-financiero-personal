@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import calendar
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
@@ -15,6 +16,8 @@ from app.models import (
     CuentaCredito,
     DetalleTransaccion,
     FrecuenciaRecurrencia,
+    Local,
+    Moneda,
     TipoMovimiento,
     Transaccion,
 )
@@ -49,6 +52,14 @@ class TransaccionServiceError(Exception):
 
 class CategoriaNoEncontradaError(TransaccionServiceError):
     """La categoría no existe o no pertenece al usuario."""
+
+
+class LocalNoEncontradoError(TransaccionServiceError):
+    """El local/proveedor no existe o no pertenece al usuario."""
+
+
+class LocalInactivoError(TransaccionServiceError):
+    """El local/proveedor está desactivado."""
 
 
 class TipoMovimientoNoEncontradoError(TransaccionServiceError):
@@ -131,6 +142,67 @@ async def _obtener_categoria(
     return categoria
 
 
+async def _obtener_local(session: AsyncSession, id_usuario: int, id_local: int) -> Local:
+    local = await session.get(Local, id_local)
+    if local is None or local.id_usuario != id_usuario:
+        raise LocalNoEncontradoError(id_local)
+    if not local.activo:
+        raise LocalInactivoError(id_local)
+    return local
+
+
+async def _gastado_local_mes(
+    session: AsyncSession, id_usuario: int, id_local: int, hoy: date | None = None
+) -> Decimal:
+    """Total gastado (sin cancelar) en un local durante el mes en curso."""
+    hoy = hoy or date.today()
+    ultimo = calendar.monthrange(hoy.year, hoy.month)[1]
+    desde, hasta = hoy.replace(day=1), hoy.replace(day=ultimo)
+    fecha_ef = func.coalesce(Transaccion.fecha_movimiento, Transaccion.fecha_creacion)
+    total = await session.scalar(
+        select(func.coalesce(func.sum(DetalleTransaccion.monto_parcial), 0))
+        .select_from(DetalleTransaccion)
+        .join(Transaccion, Transaccion.id_transaccion == DetalleTransaccion.id_transaccion)
+        .where(
+            Transaccion.id_usuario == id_usuario,
+            Transaccion.id_local == id_local,
+            Transaccion.estado != EstadoTransaccion.cancelado,
+            fecha_ef >= datetime.combine(desde, time.min),
+            fecha_ef <= datetime.combine(hasta, time.max),
+        )
+    )
+    return Decimal(total or 0)
+
+
+def _fmt_monto(valor: Decimal, simbolo: str = "") -> str:
+    """Monto con miles con punto y coma decimal (es-PY): ₲ 1.234.567 / US$ 1.234,50."""
+    valor = Decimal(valor)
+    texto = f"{valor:,.0f}" if valor == valor.to_integral_value() else f"{valor:,.2f}"
+    texto = texto.replace(",", "_").replace(".", ",").replace("_", ".")
+    return f"{simbolo} {texto}".strip()
+
+
+async def _simbolo_cuenta(session: AsyncSession, cuenta: Cuenta) -> str:
+    moneda = await session.get(Moneda, cuenta.id_moneda)
+    return moneda.simbolo if moneda is not None else ""
+
+
+async def _aviso_limite_local(
+    session: AsyncSession, id_usuario: int, local: Local, simbolo: str = ""
+) -> str | None:
+    """Si el gasto acumulado del mes llega al 90% del límite del local, devuelve el aviso."""
+    if local.limite_gasto is None or local.limite_gasto <= CERO:
+        return None
+    gastado = await _gastado_local_mes(session, id_usuario, local.id_local)
+    limite = Decimal(local.limite_gasto)
+    if gastado < limite * Decimal("0.9"):
+        return None
+    g, l = _fmt_monto(gastado, simbolo), _fmt_monto(limite, simbolo)
+    if gastado >= limite:
+        return f"Superaste el límite de gasto en '{local.nombre}': llevas {g} de {l} este mes."
+    return f"Estás llegando al límite de gasto en '{local.nombre}': llevas {g} de {l} este mes."
+
+
 async def _obtener_tipo_movimiento(
     session: AsyncSession, id_tipo_movimiento: int
 ) -> TipoMovimiento:
@@ -201,6 +273,7 @@ def _transaccion_query():
     return select(Transaccion).options(
         selectinload(Transaccion.tipo_movimiento),
         selectinload(Transaccion.categoria),
+        selectinload(Transaccion.local),
         selectinload(Transaccion.detalles),
     )
 
@@ -237,6 +310,9 @@ async def crear_transaccion(
     categoria = None
     if data.id_categoria is not None:
         categoria = await _obtener_categoria(session, id_usuario, data.id_categoria)
+    local = None
+    if data.id_local is not None:
+        local = await _obtener_local(session, id_usuario, data.id_local)
     tipo = await _obtener_tipo_movimiento(session, data.id_tipo_movimiento)
 
     # Coherencia categoría <-> tipo de movimiento (ingreso/gasto).
@@ -287,6 +363,7 @@ async def crear_transaccion(
     transaccion = Transaccion(
         id_usuario=id_usuario,
         id_categoria=data.id_categoria,
+        id_local=data.id_local,
         id_transaccion_padre=data.id_transaccion_padre,
         id_tipo_movimiento=data.id_tipo_movimiento,
         id_frecuencia=data.id_frecuencia,
@@ -314,7 +391,12 @@ async def crear_transaccion(
         _aplicar_saldo(cuenta, detalle.monto_parcial, factor)
 
     await session.commit()
-    return await get_transaccion(session, id_usuario, transaccion.id_transaccion)
+    fresca = await get_transaccion(session, id_usuario, transaccion.id_transaccion)
+    if local is not None and tipo.factor_multiplicador < 0:
+        primera_cuenta = cuentas[data.detalles[0].id_cuenta] if data.detalles else None
+        simbolo = await _simbolo_cuenta(session, primera_cuenta) if primera_cuenta else ""
+        fresca.aviso_local = await _aviso_limite_local(session, id_usuario, local, simbolo)
+    return fresca
 
 
 # --------------------------------------------------------------------------- #
@@ -565,14 +647,17 @@ async def listar_transacciones(
 _CAMPOS_EDITABLES = (
     "descripcion",
     "id_categoria",
+    "id_local",
     "fecha_movimiento",
     "fecha_vencimiento",
     "id_tipo_movimiento",
     "monto_total",
     "detalles",
 )
-_CAMPOS_BASICOS = ("descripcion", "id_categoria")
-_CAMPOS_SIN_FINANZAS = ("descripcion", "id_categoria", "fecha_movimiento", "fecha_vencimiento")
+_CAMPOS_BASICOS = ("descripcion", "id_categoria", "id_local")
+_CAMPOS_SIN_FINANZAS = (
+    "descripcion", "id_categoria", "id_local", "fecha_movimiento", "fecha_vencimiento",
+)
 _TOLERANCIA_ABONO = timedelta(seconds=2)
 
 
@@ -796,6 +881,11 @@ async def _actualizar_transaccion(
         t.monto_total = monto_nuevo
     if "id_categoria" in enviados:
         t.id_categoria = categoria.id_categoria
+    if data.quitar_local:
+        t.id_local = None
+    elif "id_local" in enviados:
+        await _obtener_local(session, id_usuario, data.id_local)
+        t.id_local = data.id_local
     if "descripcion" in enviados:
         texto = (data.descripcion or "").strip()
         t.descripcion = texto or None

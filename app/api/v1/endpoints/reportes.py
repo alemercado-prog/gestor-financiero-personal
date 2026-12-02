@@ -20,6 +20,7 @@ from app.schemas.reporte import (
     ReporteKpis,
     ReporteMensual,
     ReporteMovimientosCategoria,
+    ReportePorLocal,
     ReporteSaldos,
     ReporteTarjetas,
     ResumenReporte,
@@ -109,6 +110,26 @@ async def reporte_por_categoria(
 ) -> ReporteCategorias:
     return await reporte_service.por_categoria(
         session, current_user.id_usuario, fecha_desde, fecha_hasta, tipo
+    )
+
+
+@router.get(
+    "/por-local",
+    response_model=ReportePorLocal,
+    summary="Gasto total por local/proveedor",
+    description=(
+        "Total gastado en cada local/proveedor, filtrable por fecha (en particular "
+        "'fecha_hasta', para ver el acumulado hasta una fecha dada)."
+    ),
+)
+async def reporte_por_local(
+    session: SessionDep,
+    current_user: CurrentUserDep,
+    fecha_desde: DesdeDep = None,
+    fecha_hasta: HastaDep = None,
+) -> ReportePorLocal:
+    return await reporte_service.por_local(
+        session, current_user.id_usuario, fecha_desde, fecha_hasta
     )
 
 

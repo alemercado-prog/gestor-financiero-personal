@@ -399,3 +399,26 @@ export function pintarCuentas(cuerpo, cuentas, ctx) {
     destruir("rp-g-activos");
   }
 }
+
+/* ============================ Por local/proveedor ========================== */
+export function pintarProveedores(cuerpo, d) {
+  if (!d.locales.length) {
+    cuerpo.innerHTML = '<p class="muted small">No hay gastos registrados en locales/proveedores hasta esta fecha.</p>';
+    return;
+  }
+  const fila = (l) => {
+    const limite = l.limite_gasto != null ? Number(l.limite_gasto) : null;
+    const uso = limite ? (Number(l.total) / limite) * 100 : null;
+    const avisoClase = uso != null && uso >= 90 ? " rp-malo" : "";
+    return `<tr>
+      <td>${e(l.nombre)}</td>
+      <td class="right mono">${e(fmt(l.total, l.simbolo))}</td>
+      <td class="right mono">${limite != null ? e(fmt(limite, l.simbolo)) : "—"}</td>
+      <td class="right mono${avisoClase}">${uso != null ? `${pct1.format(Math.min(uso, 999))}%` : "—"}</td>
+    </tr>`;
+  };
+  cuerpo.innerHTML = `<div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Local/Proveedor</th><th scope="col" class="right">Total gastado</th><th scope="col" class="right">Límite</th><th scope="col" class="right">% del límite</th></tr></thead>
+    <tbody>${d.locales.map(fila).join("")}</tbody>
+  </table></div>`;
+}

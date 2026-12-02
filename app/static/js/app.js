@@ -17,9 +17,10 @@ import * as recurrentes from "./features/recurrentes.js";
 import * as reportes from "./features/reportes.js";
 import * as cuentas from "./features/cuentas.js";
 import * as categorias from "./features/categorias.js";
+import * as locales from "./features/locales.js";
 import * as abonos from "./features/abonos.js";
 
-const VISTAS = { resumen, movimientos, transferencias, tarjetas, recurrentes, reportes, cuentas, categorias };
+const VISTAS = { resumen, movimientos, transferencias, tarjetas, recurrentes, reportes, cuentas, categorias, locales };
 
 function pintarUsuario(usuario) {
   const nombre = usuario.nombre || usuario.correo;

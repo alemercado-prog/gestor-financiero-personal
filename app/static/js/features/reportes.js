@@ -3,11 +3,12 @@
 import { apiFetch } from "../core/api.js";
 import { $, $$, mostrarToast } from "../core/ui.js";
 import { escaparHtml, formatearFechaHora } from "../core/format.js";
+import { ETIQUETA_TIPO_CUENTA } from "../core/constants.js";
 import { fmt, destruirTodos } from "../core/charts.js";
 import { state } from "../store.js";
 import {
   pintarKpis, pintarMensual, pintarAcumulado, pintarCategorias, pintarInsights, pintarTarjetas, pintarCuentas,
-  mesesDelGrafico, rangoTexto,
+  pintarProveedores, mesesDelGrafico, rangoTexto,
 } from "./reportes-bloques.js";
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -120,7 +121,7 @@ function sincronizarUi() {
 }
 
 /* ============================== Bloques =================================== */
-const NOMBRES = ["kpis", "mensual", "acumulado", "categorias", "insights", "tarjetas", "cuentas"];
+const NOMBRES = ["kpis", "mensual", "acumulado", "categorias", "insights", "tarjetas", "cuentas", "proveedores"];
 const marcas = {};
 
 const base = () => `fecha_desde=${estado.desde}&fecha_hasta=${estado.hasta}&id_moneda=${estado.moneda}`;
@@ -144,6 +145,7 @@ const PEDIR = {
     const r = await apiFetch("/reportes/saldos");
     return r.cuentas.filter((c) => c.id_moneda === estado.moneda);
   },
+  proveedores: () => apiFetch(`/reportes/por-local?fecha_desde=${estado.desde}&fecha_hasta=${estado.hasta}`),
 };
 
 const ctx = () => ({
@@ -171,6 +173,7 @@ function vacioHtml() {
 const PINTAR = {
   kpis: pintarKpis, mensual: pintarMensual, acumulado: pintarAcumulado,
   categorias: pintarCategorias, insights: pintarInsights, tarjetas: pintarTarjetas, cuentas: pintarCuentas,
+  proveedores: pintarProveedores,
 };
 
 function esqueleto(nombre) {
@@ -384,6 +387,13 @@ function exportarCsv() {
     filas.push([], ["Cuenta", "Tipo", "Activa", "Saldo"]);
     datos.cuentas.forEach((c) => filas.push([c.nombre, c.tipo_cuenta, c.activa ? "sí" : "no", c.saldo_actual]));
   }
+  if (datos.proveedores && datos.proveedores.locales.length) {
+    filas.push([], [`Gasto por local/proveedor (${estado.desde} a ${estado.hasta})`, "Total gastado", "Límite", "% del límite"]);
+    datos.proveedores.locales.forEach((l) => filas.push([
+      l.nombre, l.total, l.limite_gasto ?? "",
+      l.limite_gasto ? ((Number(l.total) / Number(l.limite_gasto)) * 100).toFixed(1) : "",
+    ]));
+  }
   const blob = new Blob(["﻿" + filas.map((f) => f.map(celda).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
   const enlace = document.createElement("a");
   enlace.href = URL.createObjectURL(blob);
@@ -392,6 +402,121 @@ function exportarCsv() {
   enlace.click();
   enlace.remove();
   setTimeout(() => URL.revokeObjectURL(enlace.href), 1000);
+}
+
+/* ============================== Exportar PDF =============================== */
+const n = (v) => Number(v || 0);
+const pct1Pdf = new Intl.NumberFormat("es-PY", { maximumFractionDigits: 1 });
+const variacionTexto = (v) => (!v ? "" : `${n(v.diferencia) >= 0 ? "+" : ""}${fmt(v.diferencia, "")} (${v.porcentaje == null ? "nuevo" : pct1Pdf.format(v.porcentaje) + "%"})`);
+
+// La fuente por defecto de jsPDF (Helvetica/WinAnsi) no tiene el glyph ₲: se reemplaza por "Gs." solo en el PDF.
+const pdfSimbolo = (sym) => (sym === "₲" ? "Gs." : sym);
+const fmtPdf = (valor, sym) => fmt(valor, pdfSimbolo(sym));
+const pdfTxt = (txt) => String(txt ?? "").replaceAll("₲", "Gs.");
+
+function exportarPdf() {
+  if (!datos.kpis || !window.jspdf) return mostrarToast("Espera a que termine de cargar el reporte.", "warning");
+  const s = pdfSimbolo(simbolo());
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const ancho = doc.internal.pageSize.getWidth();
+  let y = 16;
+
+  doc.setFontSize(14);
+  doc.text("Gestor de Finanzas Personales — Reporte", 14, y);
+  y += 7;
+  doc.setFontSize(10);
+  doc.setTextColor(100);
+  doc.text(`Período: ${rangoTexto(estado.desde, estado.hasta)} · Moneda: ${s}`, 14, y);
+  doc.setTextColor(0);
+  y += 6;
+
+  const seccion = (titulo) => {
+    if (y > 270) { doc.addPage(); y = 16; }
+    doc.setFontSize(12);
+    doc.text(titulo, 14, y);
+    y += 2;
+  };
+  const tabla = (head, body) => {
+    doc.autoTable({ startY: y + 4, head: [head], body, margin: { left: 14, right: 14 }, styles: { fontSize: 9 }, headStyles: { fillColor: [79, 70, 229] } });
+    y = doc.lastAutoTable.finalY + 10;
+  };
+
+  const k = datos.kpis;
+  seccion("Resumen del período");
+  tabla(
+    ["Métrica", "Período actual", "Período anterior", "Variación"],
+    [
+      ["Ingresos", fmt(k.actual.ingresos, s), k.anterior ? fmt(k.anterior.ingresos, s) : "—", variacionTexto(k.variaciones && k.variaciones.ingresos)],
+      ["Gastos", fmt(k.actual.gastos, s), k.anterior ? fmt(k.anterior.gastos, s) : "—", variacionTexto(k.variaciones && k.variaciones.gastos)],
+      ["Balance", fmt(k.actual.balance, s), k.anterior ? fmt(k.anterior.balance, s) : "—", variacionTexto(k.variaciones && k.variaciones.balance)],
+      ["Tasa de ahorro", k.actual.tasa_ahorro == null ? "—" : `${pct1Pdf.format(k.actual.tasa_ahorro * 100)}%`, k.anterior && k.anterior.tasa_ahorro != null ? `${pct1Pdf.format(k.anterior.tasa_ahorro * 100)}%` : "—", ""],
+      ["Gasto promedio diario", fmt(k.actual.gasto_promedio_diario, s), k.anterior ? fmt(k.anterior.gasto_promedio_diario, s) : "—", ""],
+    ],
+  );
+
+  if (datos.mensual && datos.mensual.meses.length) {
+    seccion("Ingresos vs gastos por mes");
+    tabla(
+      ["Mes", "Ingresos", "Gastos", "Balance"],
+      mesesDelGrafico(estado.hasta).map((m) => {
+        const f = datos.mensual.meses.find((x) => x.mes === m.clave);
+        return [m.clave, fmt(f ? f.ingresos : 0, s), fmt(f ? f.gastos : 0, s), fmt(f ? f.balance : 0, s)];
+      }),
+    );
+  }
+
+  if (datos.categorias && datos.categorias.categorias.length) {
+    seccion(`Desglose por categoría (${datos.categorias.tipo})`);
+    const filas = [];
+    datos.categorias.categorias.forEach((c) => {
+      filas.push([c.nombre, fmt(c.total, s), `${pct1Pdf.format(c.porcentaje)}%`, variacionTexto(c.variacion)]);
+      c.hijas.forEach((h) => filas.push([`  ${h.nombre}`, fmt(h.total, s), `${pct1Pdf.format(h.porcentaje)}%`, variacionTexto(h.variacion)]));
+    });
+    tabla(["Categoría", "Total", "% del total", "Variación"], filas);
+  }
+
+  if (datos.insights && datos.insights.insights.length) {
+    seccion("Qué podés mejorar");
+    tabla(["Título", "Detalle"], datos.insights.insights.map((i) => [pdfTxt(i.titulo), pdfTxt(i.texto)]));
+  }
+
+  if (datos.proveedores && datos.proveedores.locales.length) {
+    seccion(`Gasto por local/proveedor (${estado.desde} a ${estado.hasta})`);
+    tabla(
+      ["Local/Proveedor", "Total gastado", "Límite", "% del límite"],
+      datos.proveedores.locales.map((l) => [
+        l.nombre, fmtPdf(l.total, l.simbolo),
+        l.limite_gasto != null ? fmtPdf(l.limite_gasto, l.simbolo) : "—",
+        l.limite_gasto ? `${pct1Pdf.format((n(l.total) / n(l.limite_gasto)) * 100)}%` : "—",
+      ]),
+    );
+  }
+
+  if (datos.cuentas && datos.cuentas.length) {
+    seccion("Cuentas y tarjetas");
+    tabla(
+      ["Cuenta", "Tipo", "Activa", "Saldo"],
+      datos.cuentas.map((c) => [c.nombre, ETIQUETA_TIPO_CUENTA[c.tipo_cuenta] || c.tipo_cuenta, c.activa ? "Sí" : "No", fmt(c.saldo_actual, s)]),
+    );
+  }
+  if (datos.tarjetas && datos.tarjetas.length) {
+    seccion("Tarjetas de crédito");
+    tabla(
+      ["Tarjeta", "Límite", "Deuda", "Disponible"],
+      datos.tarjetas.map((t) => [t.nombre, fmtPdf(t.limite_credito, t.simbolo), fmtPdf(t.deuda, t.simbolo), fmtPdf(t.disponible, t.simbolo)]),
+    );
+  }
+
+  const paginas = doc.internal.getNumberOfPages();
+  for (let p = 1; p <= paginas; p++) {
+    doc.setPage(p);
+    doc.setFontSize(8);
+    doc.setTextColor(150);
+    doc.text(`Página ${p} de ${paginas}`, ancho - 30, 290);
+  }
+
+  doc.save(`reporte_${estado.desde}_${estado.hasta}_${s.replace(/[^\w$]/g, "") || "moneda"}.pdf`);
 }
 
 /* ============================ Ciclo de vida =============================== */
@@ -462,6 +587,7 @@ export function bind() {
   $("#rp-comparar").addEventListener("change", (ev) => { estado.comparar = ev.target.checked; cargar(); });
   $("#rp-orden").addEventListener("change", (ev) => { estado.orden = ev.target.value; escribirUrl(); dibujarBloque("categorias"); });
   $("#rp-exportar").addEventListener("click", exportarCsv);
+  $("#rp-exportar-pdf").addEventListener("click", exportarPdf);
   $("#rp-panel-cerrar").addEventListener("click", cerrarPanel);
   $("#rp-fondo").addEventListener("keydown", atraparFoco);
 }

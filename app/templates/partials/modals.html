@@ -74,6 +74,27 @@
   </div>
 </div>
 
+<div id="modal-local" class="modal-backdrop hidden">
+  <div class="card modal">
+    <div class="card-header"><h2>Editar local/proveedor</h2><button id="btn-cerrar-local" type="button" class="btn btn-icon btn-ghost" aria-label="Cerrar"><i data-lucide="x"></i></button></div>
+    <div class="card-body">
+      <form id="form-edit-local" class="stack" style="gap:12px">
+        <input type="hidden" id="edit-local-id">
+        <div class="form-field">
+          <label class="label" for="edit-local-nombre">Nombre</label>
+          <input id="edit-local-nombre" maxlength="100" required>
+          <p class="campo-error" id="err-edit-local-nombre" role="alert"></p>
+        </div>
+        <div class="form-field">
+          <label class="label" for="edit-local-limite">Límite de gasto mensual</label>
+          <input id="edit-local-limite" type="text" inputmode="decimal" class="input-dinero" placeholder="Sin límite" autocomplete="off">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Guardar cambios</button>
+      </form>
+    </div>
+  </div>
+</div>
+
 {# Modal de configuración inicial del Panel (se abre desde features/resumen.js) #}
 <div class="sm-fondo hidden" id="setup-modal">
   <div class="sm-dialogo" role="dialog" aria-modal="true" aria-labelledby="setup-titulo" aria-describedby="setup-bienvenida">

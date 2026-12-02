@@ -8,7 +8,7 @@ import { valorMonto } from "../core/money.js";
 import { resaltarFila } from "../core/modal-edicion.js";
 import { editarMovimiento } from "./movimientos-edicion.js";
 import {
-  state, opcionesCuentas, opcionesCategorias, opcionesFrecuencias, opcionesTipos,
+  state, opcionesCuentas, opcionesCategorias, opcionesFrecuencias, opcionesTipos, opcionesLocales,
   nombreCuenta, simboloDeCuenta, recargarCatalogos,
 } from "../store.js";
 
@@ -123,6 +123,11 @@ function renderCategorias() {
   renovarOpciones("#mov-categoria", opcionesCategorias(tipo ? tipo.nombre : ""));
 }
 
+function esGasto() {
+  const tipo = tipoSeleccionado();
+  return !!tipo && tipo.factor_multiplicador < 0;
+}
+
 /* ---- Avisos: sin categorías / sin cuentas / transferencias ---- */
 function renderAviso() {
   const tipo = tipoSeleccionado();
@@ -221,6 +226,8 @@ function aplicarVisibilidades() {
   $("#mov-vencimiento-field").classList.toggle("hidden", !conTarjeta);
   if (!conTarjeta) $("#mov-vencimiento").value = "";
 
+  $("#mov-local-field").classList.toggle("hidden", !esGasto());
+
   const recurrente = $("#mov-recurrente").checked;
   $("#mov-frecuencia-field").classList.toggle("hidden", !recurrente);
   $("#mov-frecuencia").required = recurrente;
@@ -290,6 +297,7 @@ function validar() {
   }
 
   const cuerpo = { id_categoria: idCategoria, id_tipo_movimiento: tipo.id_tipo_movimiento, monto_total: total, detalles };
+  if (esGasto() && $("#mov-local").value) cuerpo.id_local = Number($("#mov-local").value);
   const descripcion = $("#mov-descripcion").value.trim();
   if (descripcion) cuerpo.descripcion = descripcion;
   if ($("#mov-fecha").value) cuerpo.fecha_movimiento = $("#mov-fecha").value;
@@ -311,6 +319,7 @@ function limpiarFormulario() {
   $("#mov-vencimiento").value = "";
   $("#mov-recurrente").checked = false;
   $("#mov-dividir").checked = false;
+  $("#mov-local").value = "";
   reiniciarFilas();
   const gasto = state.tipos.find((t) => t.nombre === "gasto") || state.tipos[0];
   const radio = gasto && $(`#mov-tipo input[value="${gasto.id_tipo_movimiento}"]`);
@@ -339,7 +348,7 @@ async function enviar(evento) {
   boton.textContent = "Guardando…";
   actualizarEnvio();
   try {
-    await apiFetch("/transacciones", { method: "POST", body: cuerpo });
+    const creada = await apiFetch("/transacciones", { method: "POST", body: cuerpo });
     const fuera = fueraDelRango(cuerpo.fecha_movimiento);
     limpiarFormulario();
     $("#mov-monto").focus();
@@ -347,6 +356,7 @@ async function enviar(evento) {
     await cargar();
     if (fuera) mostrarToast("Registrado, pero está fuera del rango que estás viendo.", "warning");
     else mostrarToast("Movimiento registrado.", "success");
+    if (creada && creada.aviso_local) mostrarToast(creada.aviso_local, "warning", 0);
   } catch (err) {
     mostrarToast(err.message, "error");
   } finally {
@@ -595,6 +605,7 @@ export function poblar() {
   renderTipos();
   renderCategorias();
   renovarOpciones("#mov-cuenta", opcionesCuentas() || '<option value="">Sin cuentas activas</option>');
+  renovarOpciones("#mov-local", opcionesLocales());
   renovarOpciones("#mov-frecuencia", opcionesFrecuencias());
   renovarOpciones("#filtro-tipo", `<option value="">Todos</option>${opcionesTipos()}`);
   renovarOpciones("#filtro-categoria", opcionesCategorias("", "Todas"));

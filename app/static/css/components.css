@@ -148,6 +148,9 @@ table.table { width: 100%; border-collapse: collapse; font-size: var(--text-sm);
 .bar-fill { height: 100%; border-radius: 999px; background: var(--primary); }
 .bar-fill.gasto { background: var(--danger); }
 .bar-fill.ingreso { background: var(--success); }
+.bar-fill.bar-ok { background: var(--success); }
+.bar-fill.bar-warning { background: var(--warning, #d97706); }
+.bar-fill.bar-danger { background: var(--danger); }
 
 /* ------------------------- Panel (portada): ritmo ------------------------ */
 /* Grupos separados con aire (--sp-6); dentro de cada grupo, espacio corto. */
